@@ -38,7 +38,6 @@ interface Workspace {
 
 export default function SelectWorkspacePage() {
   const router = useRouter()
-  const supabase = getSupabaseBrowserClient()
   const [workspaces, setWorkspaces] = React.useState<Workspace[]>([])
   const [activeWorkspaceId, setActiveWorkspaceId] = React.useState<string | null>(null)
   const [userProfile, setUserProfile] = React.useState<{ name: string; email: string } | null>(null)
@@ -109,7 +108,7 @@ export default function SelectWorkspacePage() {
   }, [loadWorkspaces])
 
   const handleLogout = async () => {
-    await supabase.auth.signOut()
+    await getSupabaseBrowserClient().auth.signOut()
     leaveWorkspace("/login")
   }
 

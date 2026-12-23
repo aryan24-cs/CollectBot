@@ -33,7 +33,6 @@ type SignupFormValues = z.infer<typeof signupSchema>
 
 export default function SignupPage() {
   const router = useRouter()
-  const supabase = getSupabaseBrowserClient()
   const [isLoading, setIsLoading] = React.useState(false)
   const [isGoogleLoading, setIsGoogleLoading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
@@ -66,6 +65,7 @@ export default function SignupPage() {
 
       const origin = typeof window !== "undefined" ? window.location.origin : "http://localhost:3000"
       
+      const supabase = getSupabaseBrowserClient()
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
@@ -93,6 +93,7 @@ export default function SignupPage() {
 
     try {
       // 1. Sign up the user in Supabase Auth
+      const supabase = getSupabaseBrowserClient()
       const { data: authData, error: authError } = await supabase.auth.signUp({
         email: values.email,
         password: values.password,

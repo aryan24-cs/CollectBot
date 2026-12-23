@@ -154,7 +154,6 @@ SubLink.displayName = "SubLink"
 export default function ContextSidebar({ business }: ContextSidebarProps) {
   const pathname = usePathname()
   const router = useRouter()
-  const supabase = getSupabaseBrowserClient()
   const [isLoggingOut, setIsLoggingOut] = React.useState(false)
   const [switchingId, setSwitchingId] = React.useState<string | null>(null)
   const { workspaces: allWorkspaces, role: employeeType } = useWorkspace()
@@ -200,7 +199,7 @@ export default function ContextSidebar({ business }: ContextSidebarProps) {
   const handleLogout = async () => {
     setIsLoggingOut(true)
     try {
-      const { error } = await supabase.auth.signOut()
+      const { error } = await getSupabaseBrowserClient().auth.signOut()
       if (error) throw error
       leaveWorkspace("/login")
     } catch (error) {

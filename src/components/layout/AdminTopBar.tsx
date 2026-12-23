@@ -15,12 +15,12 @@ import {
 
 export default function AdminTopBar() {
   const router = useRouter()
-  const supabase = getSupabaseBrowserClient()
   const [adminName, setAdminName] = React.useState("Admin User")
   const [initials, setInitials] = React.useState("AD")
   const [searchValue, setSearchValue] = React.useState("")
 
   React.useEffect(() => {
+    const supabase = getSupabaseBrowserClient()
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event: any, session: any) => {
       if (session?.user) {
         const user = session.user
@@ -36,11 +36,11 @@ export default function AdminTopBar() {
       }
     })
     return () => subscription.unsubscribe()
-  }, [supabase])
+  }, [])
 
   const handleLogout = async () => {
     try {
-      await supabase.auth.signOut()
+      await getSupabaseBrowserClient().auth.signOut()
       router.push("/login")
       router.refresh()
     } catch (err) {

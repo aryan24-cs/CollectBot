@@ -18,13 +18,12 @@ import { toast } from "sonner"
 
 export default function TopBar({ userName }: { userName: string }) {
   const router = useRouter()
-  const supabase = getSupabaseBrowserClient()
   const initials = userName.trim().split(/\s+/).map(n => n[0]).join("").slice(0, 2).toUpperCase()
   const [searchValue, setSearchValue] = React.useState("")
 
   const handleLogout = async () => {
     try {
-      const { error } = await supabase.auth.signOut({ scope: "local" })
+      const { error } = await getSupabaseBrowserClient().auth.signOut({ scope: "local" })
       if (error) throw error
       leaveWorkspace("/login")
     } catch (err) {

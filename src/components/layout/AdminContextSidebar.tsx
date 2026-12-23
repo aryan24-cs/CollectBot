@@ -37,7 +37,6 @@ interface AdminContextSidebarProps {
 export default function AdminContextSidebar({ adminUser }: AdminContextSidebarProps) {
   const pathname = usePathname()
   const router = useRouter()
-  const supabase = getSupabaseBrowserClient()
   const [isLoggingOut, setIsLoggingOut] = React.useState(false)
   const [totalBusinesses, setTotalBusinesses] = React.useState(0)
   const [adminName, setAdminName] = React.useState("Admin Owner")
@@ -51,7 +50,7 @@ export default function AdminContextSidebar({ adminUser }: AdminContextSidebarPr
           setTotalBusinesses(data.totalBusinesses || 0)
         }
 
-        const { data: { user } } = await supabase.auth.getUser()
+        const { data: { user } } = await getSupabaseBrowserClient().auth.getUser()
         if (user) {
           setAdminName(user.user_metadata?.full_name || user.email?.split("@")[0] || "Admin User")
         }
@@ -65,7 +64,7 @@ export default function AdminContextSidebar({ adminUser }: AdminContextSidebarPr
   const handleLogout = async () => {
     setIsLoggingOut(true)
     try {
-      await supabase.auth.signOut()
+      await getSupabaseBrowserClient().auth.signOut()
       router.push("/login")
       router.refresh()
     } catch (error) {

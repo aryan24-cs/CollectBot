@@ -19,7 +19,6 @@ interface SidebarProps {
 export default function Sidebar({ businessName, userEmail, userName }: SidebarProps) {
   const pathname = usePathname()
   const router = useRouter()
-  const supabase = getSupabaseBrowserClient()
   const [isLoggingOut, setIsLoggingOut] = React.useState(false)
 
   const navItems = [
@@ -33,7 +32,7 @@ export default function Sidebar({ businessName, userEmail, userName }: SidebarPr
   const handleLogout = async () => {
     setIsLoggingOut(true)
     try {
-      await supabase.auth.signOut()
+      await getSupabaseBrowserClient().auth.signOut()
       router.push("/login")
       router.refresh()
     } catch (error) {

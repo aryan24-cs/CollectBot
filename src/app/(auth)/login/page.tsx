@@ -25,7 +25,6 @@ type LoginFormValues = z.infer<typeof loginSchema>
 
 export default function LoginPage() {
   const router = useRouter()
-  const supabase = getSupabaseBrowserClient()
   const [isLoading, setIsLoading] = React.useState(false)
   const [isGoogleLoading, setIsGoogleLoading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
@@ -54,6 +53,7 @@ export default function LoginPage() {
       }
 
       const origin = typeof window !== "undefined" ? window.location.origin : "http://localhost:3000"
+      const supabase = getSupabaseBrowserClient()
       
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: "google",
@@ -82,6 +82,7 @@ export default function LoginPage() {
 
     try {
       // 1. Sign in with Email and Password
+      const supabase = getSupabaseBrowserClient()
       const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
         email: values.email,
         password: values.password,
