@@ -1,3 +1,4 @@
+import { apiFailure } from "@/lib/apiFailure"
 import { NextRequest, NextResponse } from "next/server"
 import { verifyAdminAccess, logAdminAction } from "../middleware"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
@@ -13,19 +14,21 @@ export async function GET(request: NextRequest) {
     const search = searchParams.get("search") || ""
     const plan = searchParams.get("plan") || ""
     const sortBy = searchParams.get("sort") || "newest"
-    const page = parseInt(searchParams.get("page") || "1")
-    const limit = parseInt(searchParams.get("limit") || "20")
+    const page = Math.max(1, Number.parseInt(searchParams.get("page") || "1") || 1)
+    const limit = Math.min(100, Math.max(1, Number.parseInt(searchParams.get("limit") || "20") || 20))
     const offset = (page - 1) * limit
 
+    const filterPlan = plan && plan !== "all"
     // Build query
     let query = supabase
       .from("businesses")
       .select(
-        `id, name, created_at, updated_at,
-         subscriptions(plan_name, status, current_period_end)`,
+        `id, name, email, phone, created_at, updated_at,
+         subscriptions${filterPlan ? "!inner" : ""}(plan_name, status, current_period_end)`,
         { count: "exact" }
       )
 
+    if (filterPlan) query = query.eq("subscriptions.plan_name", plan)
     // Search filter
     if (search) {
       query = query.ilike("name", `%${search}%`)
@@ -50,59 +53,29 @@ export async function GET(request: NextRequest) {
 
     if (queryError) throw queryError
 
-    // Enrich with invoice/payment counts
-    const enriched = await Promise.all(
-      (businesses || []).map(async (biz: any) => {
-        const [invoiceRes, paymentRes] = await Promise.all([
-          supabase
-            .from("invoices")
-            .select("id", { count: "exact" })
-            .eq("business_id", biz.id),
-          supabase
-            .from("payments")
-            .select("amount")
-            .eq("business_id", biz.id),
-        ])
-
-        const totalRevenue = (paymentRes.data || []).reduce(
-          (sum: number, p: any) => sum + (Number(p.amount) || 0),
-          0
-        )
-
-        return {
-          ...biz,
-          subscription: biz.subscriptions?.[0] || null,
-          invoiceCount: invoiceRes.count || 0,
-          totalRevenue,
-        }
-      })
-    )
-
-    // Filter by plan after enrichment (subscription is a join)
-    let filtered = enriched
-    if (plan && plan !== "all") {
-      filtered = enriched.filter(
-        (b) => b.subscription?.plan_name === plan
-      )
-    }
-
+    const result = await supabase.rpc("cb_business_totals", { p_ids: businesses.map(b => b.id) })
+    if (result.error) throw new Error("Unable to load business totals")
+    const rows: { business_id: string; revenue: number; invoice_count: number }[] = result.data
+    const totals = new Map(rows.map(row => [row.business_id, row]))
+    const enriched = businesses.map(biz => ({
+      ...biz,
+      subscription: Array.isArray(biz.subscriptions) ? biz.subscriptions[0] ?? null : biz.subscriptions,
+      invoiceCount: Number(totals.get(biz.id)?.invoice_count ?? 0),
+      totalRevenue: Number(totals.get(biz.id)?.revenue ?? 0),
+    }))
     return NextResponse.json({
-      businesses: filtered,
+      businesses: enriched,
       total: count || 0,
       page,
       limit,
     })
-  } catch (err: any) {
-    console.error("Admin businesses list error:", err)
-    return NextResponse.json(
-      { error: err.message || "Failed to load businesses" },
-      { status: 500 }
-    )
+  } catch (err) {
+    return apiFailure(err, "/api/admin/businesses", "Failed to load businesses")
   }
 }
 
 export async function POST(request: NextRequest) {
-  const { admin, error, status } = await verifyAdminAccess()
+  const { admin, error, status } = await verifyAdminAccess("write")
   if (error) return NextResponse.json({ error }, { status })
 
   try {
@@ -128,17 +101,9 @@ export async function POST(request: NextRequest) {
     }
 
     // 2. Create business profile
-    const { data: business, error: createBizError } = await supabase
-      .from("businesses")
-      .insert({
-        user_id: userData.user.id,
-        name,
-        email,
-        phone,
-      })
-      .select()
-      .single()
-
+    const { data: business, error: createBizError } = await supabase.rpc("cb_create_workspace", {
+      p_user: userData.user.id, p_data: { name, email, phone, plan },
+    })
     if (createBizError) {
       // Cleanup created auth user if business creation fails
       await supabase.auth.admin.deleteUser(userData.user.id)
@@ -155,26 +120,6 @@ export async function POST(request: NextRequest) {
       console.error("Failed to import/send welcome email:", e)
     }
 
-    // 3. Assign subscription plan if not default free
-    if (plan && plan !== "free") {
-      const { data: planRecord } = await supabase
-        .from("plans")
-        .select("id")
-        .eq("name", plan)
-        .single()
-
-      if (planRecord) {
-        await supabase
-          .from("subscriptions")
-          .update({
-            plan_name: plan,
-            plan_id: planRecord.id,
-            plan: plan,
-          })
-          .eq("business_id", business.id)
-      }
-    }
-
     await logAdminAction({
       adminId: admin!.id,
       action: "create_business",
@@ -184,10 +129,7 @@ export async function POST(request: NextRequest) {
     })
 
     return NextResponse.json({ success: true, business }, { status: 201 })
-  } catch (err: any) {
-    return NextResponse.json(
-      { error: err.message || "Failed to create business" },
-      { status: 500 }
-    )
+  } catch (err) {
+    return apiFailure(err, "/api/admin/businesses", "Failed to create business")
   }
 }

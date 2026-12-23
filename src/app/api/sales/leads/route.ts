@@ -1,3 +1,5 @@
+import { apiFailure } from "@/lib/apiFailure"
+import { validAssignee } from "@/lib/auth/taskValidation"
 import { NextRequest, NextResponse } from "next/server"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
 import { requireBusinessUser } from "@/lib/auth/checkRole"
@@ -14,7 +16,7 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
     const stage = searchParams.get("stage")
-    const search = searchParams.get("search")
+    const search = (searchParams.get("search") || "").replace(/[,()%"*_\\]/g, " ").trim().slice(0, 120)
 
     const supabase = getSupabaseServiceRoleClient()
     let query = supabase
@@ -59,9 +61,8 @@ export async function GET(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true, leads: leads || [] })
-  } catch (err: any) {
-    console.error("GET /api/sales/leads error:", err)
-    return NextResponse.json({ error: err.message || "Failed to load sales leads" }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/sales/leads", "Failed to load sales leads")
   }
 }
 
@@ -75,6 +76,9 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json()
+    if (!await validAssignee(business.id, body.assigned_to)) {
+      return NextResponse.json({ error: "Choose an active workspace assignee" }, { status: 400 })
+    }
     const { name, email, phone, company, source, status, value, assigned_to } = body
 
     if (!name) {
@@ -110,7 +114,7 @@ export async function POST(request: NextRequest) {
     })
 
     return NextResponse.json({ success: true, lead }, { status: 201 })
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Failed to create lead" }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/sales/leads", "Failed to create lead")
   }
 }

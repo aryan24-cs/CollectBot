@@ -1,3 +1,4 @@
+import { apiFailure } from "@/lib/apiFailure"
 import { NextRequest, NextResponse } from "next/server"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
 import { requireBusinessUser } from "@/lib/auth/checkRole"
@@ -9,50 +10,38 @@ export async function GET(request: NextRequest) {
   try {
     const supabase = getSupabaseServiceRoleClient()
 
-    let { data: requests, error: queryError } = await supabase
-      .from("approval_requests")
-      .select("*")
-      .eq("business_id", business.id)
-      .order("created_at", { ascending: false })
-
-    if (queryError) throw queryError
-
-    const { data: employees } = await supabase
-      .from("employees")
-      .select("id, name")
-      .eq("business_id", business.id)
+    const [
+      { data: rows, error: rowsError },
+      { data: employees, error: employeesError },
+    ] = await Promise.all([
+      supabase
+        .from("approval_requests")
+        .select("id, entity_type, entity_id, status, created_at, requester_id")
+        .eq("business_id", business.id)
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("employees")
+        .select("id, name")
+        .eq("business_id", business.id),
+    ])
+    const readError = rowsError || employeesError
+    if (readError) throw readError
 
     const empMap = new Map((employees || []).map((e) => [e.id, e]))
-    requests = (requests || []).map((req) => ({
+    const requests = (rows || []).map((req) => ({
       ...req,
       requester: req.requester_id ? empMap.get(req.requester_id) || null : null,
-      type: req.entity_type || req.type || "expense",
-      target_id: req.entity_id || req.target_id,
+      type: req.entity_type || "expense",
+      target_id: req.entity_id,
     }))
 
-    // Enrich with target object details
-    const enriched = await Promise.all(
-      (requests || []).map(async (req: any) => {
-        let targetDetails = null
-        const targetType = req.entity_type || req.type
-        const targetId = req.entity_id || req.target_id
-
-        if (targetType === "expense" && targetId) {
-          const { data } = await supabase
-            .from("expenses")
-            .select("*")
-            .eq("id", targetId)
-            .maybeSingle()
-          targetDetails = data
-        }
-        return { ...req, targetDetails }
-      })
-    )
-
-    return NextResponse.json(enriched || [])
-  } catch (err: any) {
-    console.error("GET /api/approvals error:", err)
-    return NextResponse.json({ error: err.message || "Failed to load approvals" }, { status: 500 })
+    const ids = requests.filter(r => r.entity_type === "expense").map(r => r.entity_id)
+    const targets = ids.length ? await supabase.from("expenses").select("id, category, amount, description, date").eq("business_id", business.id).in("id", ids) : { data: [], error: null }
+    if (targets.error) throw new Error("Unable to load expense details")
+    const byId = new Map(targets.data?.map(e => [e.id, e]))
+    return NextResponse.json(requests.map(r => ({ ...r, targetDetails: r.entity_type === "expense" ? byId.get(r.entity_id) ?? null : null })))
+  } catch (err) {
+    return apiFailure(err, "/api/approvals", "Failed to load approvals")
   }
 }
 
@@ -78,58 +67,15 @@ export async function POST(request: NextRequest) {
 
     const adminDb = getSupabaseServiceRoleClient()
 
-    // 1. Fetch approval request
-    const { data: appReq, error: fetchErr } = await adminDb
-      .from("approval_requests")
-      .select("*")
-      .eq("id", approval_request_id)
-      .eq("business_id", business.id)
-      .maybeSingle()
-
-    if (fetchErr || !appReq) {
-      return NextResponse.json({ error: "Approval request not found" }, { status: 404 })
-    }
-
-    if (appReq.status !== "pending") {
-      return NextResponse.json({ error: "This request has already been processed" }, { status: 400 })
-    }
-
     const statusValue = action === "approve" ? "approved" : "rejected"
-    const targetType = appReq.entity_type || appReq.type || "expense"
-    const targetId = appReq.entity_id || appReq.target_id
-
-    // 2. Update overall request status
-    await adminDb
-      .from("approval_requests")
-      .update({
-        status: statusValue,
-        approver_id: employee?.id || null,
-        notes: comment || null,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", approval_request_id)
-
-    // 3. Update target object status
-    if (targetType === "expense" && targetId) {
-      await adminDb
-        .from("expenses")
-        .update({
-          status: statusValue,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", targetId)
-    }
-
-    // 4. Log activity
-    await adminDb.from("activity_logs").insert({
-      business_id: business.id,
-      type: "approval_decision",
-      description: `Approval request for ${targetType} was ${statusValue}.`,
-      metadata: { approval_request_id, decision: statusValue, approver: employee?.name || "Owner" },
+    const { data, error: decisionError } = await adminDb.rpc("cb_decide", {
+      p_business: business.id, p_actor: employee?.id ?? null, p_request: approval_request_id,
+      p_status: statusValue, p_comment: comment || null,
     })
-
+    if (decisionError) return NextResponse.json({ error: "Approval could not be saved" }, { status: 503 })
+    if (!data) return NextResponse.json({ error: "Request missing or already processed" }, { status: 409 })
     return NextResponse.json({ success: true, status: statusValue })
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Failed to process approval" }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/approvals", "Failed to process approval")
   }
 }

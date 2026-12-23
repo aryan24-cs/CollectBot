@@ -1,3 +1,4 @@
+import { apiFailure } from "@/lib/apiFailure"
 import { NextRequest, NextResponse } from "next/server"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
 import { requireBusinessUser } from "@/lib/auth/checkRole"
@@ -88,8 +89,8 @@ export async function PUT(
     })
 
     return NextResponse.json({ success: true })
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Failed to update role" }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/roles/[id]", "Failed to update role")
   }
 }
 
@@ -132,7 +133,7 @@ export async function DELETE(
     })
 
     return NextResponse.json({ success: true })
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Failed to delete role" }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/roles/[id]", "Failed to delete role")
   }
 }

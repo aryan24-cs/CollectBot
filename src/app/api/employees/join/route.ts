@@ -1,86 +1,20 @@
 import { NextRequest, NextResponse } from "next/server"
+import getSupabaseServerClient from "@/lib/supabase/server"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
+import { z } from "zod"
+import { checkRateLimit, getClientIp, buildRateLimitResponse } from "@/lib/security/rateLimit"
 
 export async function POST(request: NextRequest) {
-  try {
-    const body = await request.json()
-    const { email, password, name, business_id } = body
-
-    if (!email || !password || !name || !business_id) {
-      return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
-    }
-
-    const adminDb = getSupabaseServiceRoleClient()
-
-    // 1. Verify invitation exists
-    const { data: invite, error: inviteErr } = await adminDb
-      .from("employees")
-      .select("id, status")
-      .eq("business_id", business_id)
-      .eq("email", email)
-      .maybeSingle()
-
-    if (inviteErr || !invite) {
-      return NextResponse.json({ error: "No invitation found for this email address" }, { status: 404 })
-    }
-
-    if (invite.status === "active") {
-      return NextResponse.json({ error: "Account has already been activated. Try logging in instead" }, { status: 400 })
-    }
-
-    // 2. Check if auth user already exists globally
-    let userId: string | null = null
-    const { data: userList } = await adminDb.auth.admin.listUsers()
-    const existingAuthUser = userList?.users?.find(
-      (u) => u.email?.toLowerCase() === email.toLowerCase().trim()
-    )
-
-    if (existingAuthUser) {
-      userId = existingAuthUser.id
-    } else {
-      // Create new user in Supabase auth
-      const { data: authUser, error: authError } = await adminDb.auth.admin.createUser({
-        email: email.toLowerCase().trim(),
-        password,
-        email_confirm: true,
-        user_metadata: { full_name: name },
-      })
-
-      if (authError) {
-        return NextResponse.json({ error: authError.message || "Failed to register credentials" }, { status: 400 })
-      }
-
-      userId = authUser.user?.id || null
-    }
-
-    if (!userId) {
-      throw new Error("Auth user ID generation failed")
-    }
-
-    // 3. Update employee record
-    const { error: updateError } = await adminDb
-      .from("employees")
-      .update({
-        user_id: userId,
-        name,
-        status: "active",
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", invite.id)
-
-    if (updateError) throw updateError
-
-    // 4. Log activity
-    await adminDb.from("activity_logs").insert({
-      business_id: business_id,
-      type: "employee_joined",
-      description: `Employee "${name}" (${email}) completed onboarding and joined workspace.`,
-      metadata: { employee_id: invite.id }
-    })
-
-    return NextResponse.json({ success: true, message: "Workspace registration successful" })
-  } catch (err: any) {
-    console.error("Employee join error:", err)
-    return NextResponse.json({ error: err.message || "Something went wrong" }, { status: 500 })
-  }
+  const rate = checkRateLimit("join:" + getClientIp(request), { limit: 5, windowMs: 60000 })
+  if (!rate.allowed) return buildRateLimitResponse(rate.limit, rate.remaining, rate.retryAfterSeconds)
+  const parsed = z.object({ email: z.email(), password: z.string().min(6), name: z.string().trim().min(2), business_id: z.uuid() }).safeParse(await request.json().catch(() => null))
+  if (!parsed.success) return NextResponse.json({ error: "Invalid invitation details" }, { status: 400 })
+  const { email, password, name, business_id } = parsed.data
+  const { data } = await getSupabaseServiceRoleClient().from("employees").select("id")
+    .eq("business_id", business_id).eq("email", email.toLowerCase()).eq("status", "active").is("user_id", null).is("deleted_at", null).maybeSingle()
+  if (!data) return NextResponse.json({ error: "Invitation unavailable. Sign in if you already have an account." }, { status: 404 })
+  const client = await getSupabaseServerClient()
+  const { error } = await client.auth.signUp({ email, password, options: { data: { full_name: name } } })
+  if (error) return NextResponse.json({ error: "Sign-up failed. Try signing in or request a new invitation." }, { status: 400 })
+  return NextResponse.json({ message: "Check your email to confirm your account, then sign in." })
 }

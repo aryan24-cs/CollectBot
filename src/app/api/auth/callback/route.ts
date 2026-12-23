@@ -1,7 +1,8 @@
+import { publicSupabaseConfig } from "@/lib/supabase/config"
 import { createServerClient } from "@supabase/ssr"
 import { cookies } from "next/headers"
 import { NextResponse, type NextRequest } from "next/server"
-import { getUserWorkspaces, determineRoleDashboard } from "@/lib/auth/workspaces"
+import { claimInvitations, getUserWorkspaces, determineRoleDashboard } from "@/lib/auth/workspaces"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
 import { createDesktopAuthTicket } from "@/lib/auth/desktopTickets"
 
@@ -32,8 +33,13 @@ export async function GET(request: NextRequest) {
   }
 
   const cookieStore = await cookies()
-  const rawUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").trim().replace(/^["']|["']$/g, "") || "https://faoetyzqzqqtwatflefk.supabase.co"
-  const rawKey = (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "").trim().replace(/^["']|["']$/g, "") || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZhb2V0eXpxenFxdHdhdGZsZWZrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM1NjUxMTYsImV4cCI6MjA5OTE0MTExNn0.iXGvbxN7wz0UgkkBU48uPxRmskJ6QpKBjsH_7YcUA18"
+  if (desktopState !== null) {
+    if (!/^[a-f0-9]{64}$/.test(desktopState) || cookieStore.get("cb_desktop_challenge")?.value !== desktopState) {
+      return NextResponse.json({ error: "Sign-in request expired. Restart from the desktop app." }, { status: 400 })
+    }
+    cookieStore.set("cb_desktop_challenge", "", { path: "/api/auth/callback", maxAge: 0 })
+  }
+  const { rawUrl, rawKey } = publicSupabaseConfig()
 
   const supabase = createServerClient(
     rawUrl,
@@ -63,6 +69,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/login?error=${encodeURIComponent(error?.message || "OAuth authentication failed")}`)
   }
 
+  if (!desktopState && requestUrl.searchParams.get("recovery") === "1") return NextResponse.redirect(origin + "/reset-password")
   const user = data.user
   const adminDb = getSupabaseServiceRoleClient()
 
@@ -77,11 +84,12 @@ export async function GET(request: NextRequest) {
     .eq("is_active", true)
     .maybeSingle()
 
-  if (adminUser || user.email === "aryan.nda.2163@gmail.com") {
+  if (adminUser) {
     destination = "/admin/overview"
   } else {
     // 2. Resolve all workspaces for this user
-    const workspaces = await getUserWorkspaces(user.id, user.email || undefined)
+    if (user.email_confirmed_at && user.email) await claimInvitations(user.id, user.email)
+    const workspaces = await getUserWorkspaces(user.id)
 
     if (workspaces.length === 0) {
       destination = "/onboarding"
@@ -101,6 +109,7 @@ export async function GET(request: NextRequest) {
   if (desktopState) {
     const rawTicket = await createDesktopAuthTicket({
       userId: user.id,
+      challenge: desktopState,
       sessionData: {
         session: data.session,
         activeBusinessId,
@@ -136,7 +145,7 @@ export async function GET(request: NextRequest) {
 </body>
 </html>`,
       {
-        headers: { "Content-Type": "text/html; charset=utf-8" },
+        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" },
       }
     )
   }

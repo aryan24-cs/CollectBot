@@ -20,7 +20,7 @@ export default function IconRail() {
   return (
     <div className="w-18 flex-shrink-0 flex flex-col items-center py-6 h-screen sticky top-0 z-30 select-none bg-transparent gap-8 border-r border-surface-border/20">
       {/* Top Logo - Dark Circle with C */}
-      <Link href="/dashboard" className="group relative">
+      <Link prefetch={false} href="/dashboard" className="group relative">
         <div className="w-14 h-14 rounded-full bg-[#1A1A1A] flex items-center justify-center shadow-soft transition-transform group-hover:scale-105">
           <span className="text-white font-extrabold text-xl tracking-tight font-display">C</span>
         </div>
@@ -36,7 +36,7 @@ export default function IconRail() {
           const Icon = item.icon
           
           return (
-            <Link
+            <Link prefetch={false}
               key={item.name}
               href={item.href}
               className="group relative flex items-center justify-center"

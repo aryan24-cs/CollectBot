@@ -1,3 +1,4 @@
+import { apiFailure } from "@/lib/apiFailure"
 import { NextRequest, NextResponse } from "next/server"
 import { verifyAdminAccess, logAdminAction } from "../../../middleware"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
@@ -23,11 +24,8 @@ export async function GET(
     if (queryError) throw queryError
 
     return NextResponse.json({ subscription: data || null })
-  } catch (err: any) {
-    return NextResponse.json(
-      { error: err.message || "Failed to load subscription" },
-      { status: 500 }
-    )
+  } catch (err) {
+    return apiFailure(err, "/api/admin/businesses/[businessId]/subscription", "Failed to load subscription")
   }
 }
 
@@ -35,7 +33,7 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ businessId: string }> }
 ) {
-  const { admin, error, status } = await verifyAdminAccess()
+  const { admin, error, status } = await verifyAdminAccess("write")
   if (error) return NextResponse.json({ error }, { status })
 
   try {
@@ -124,10 +122,7 @@ export async function PATCH(
       invalidateBusinessFeaturesCache(businessId)
       return NextResponse.json(data)
     }
-  } catch (err: any) {
-    return NextResponse.json(
-      { error: err.message || "Failed to update subscription" },
-      { status: 500 }
-    )
+  } catch (err) {
+    return apiFailure(err, "/api/admin/businesses/[businessId]/subscription", "Failed to update subscription")
   }
 }

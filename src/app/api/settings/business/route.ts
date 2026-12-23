@@ -1,3 +1,4 @@
+import { apiFailure } from "@/lib/apiFailure"
 import { NextRequest, NextResponse } from "next/server"
 import getSupabaseServerClient from "@/lib/supabase/server"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
@@ -9,17 +10,41 @@ export async function GET(request: NextRequest) {
     if (authError) return authError
 
     const adminDb = getSupabaseServiceRoleClient()
-    const subRes = await adminDb
+    const subPromise = adminDb
       .from("subscriptions")
-      .select("*")
+      .select("plan_name, billing_cycle, status, current_period_end")
       .eq("business_id", business!.id)
       .maybeSingle()
 
+    const empPermsPromise = employee
+      ? adminDb
+          .from("employee_permissions")
+          .select("category, action")
+          .eq("employee_id", employee.id)
+      : null
+
+    const rolePermsPromise = employee?.custom_role_id
+      ? adminDb
+          .from("role_permissions")
+          .select("category, action")
+          .eq("role_id", employee.custom_role_id)
+      : null
+
+    const [subRes, empPermsRes, rolePermsRes] = await Promise.all([
+      subPromise,
+      empPermsPromise ?? Promise.resolve({ data: [] }),
+      rolePermsPromise ?? Promise.resolve({ data: [] }),
+    ])
+
     const sub = subRes.data || null
-    const responseData: any = { ...business }
+    const responseData: Record<string, unknown> = employee ? {
+      id: business.id, name: business.name, currency: business.currency, logo_url: business.logo_url,
+      timezone: business.timezone, invoice_prefix: business.invoice_prefix, invoice_counter: business.invoice_counter,
+      default_tax_rate: business.default_tax_rate, default_payment_terms: business.default_payment_terms,
+    } : { ...business }
     
     responseData.subscription = sub ? {
-      plan: sub.plan_name || sub.plan || "free",
+      plan: (sub as any).plan_name || (sub as any).plan || "free",
       billing_cycle: sub.billing_cycle || "monthly",
       status: sub.status || "active",
       current_period_end: sub.current_period_end || new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString()
@@ -36,23 +61,8 @@ export async function GET(request: NextRequest) {
       responseData.permissions = ["all"]
     } else {
       responseData.isOwner = false
-      
-      // Fetch role permissions
-      let rolePerms: any[] = []
-      if (employee.custom_role_id) {
-        const { data: rp } = await adminDb
-          .from("role_permissions")
-          .select("category, action")
-          .eq("role_id", employee.custom_role_id)
-        rolePerms = rp || []
-      }
-
-      // Fetch direct employee permissions overrides
-      const { data: ep } = await adminDb
-        .from("employee_permissions")
-        .select("category, action")
-        .eq("employee_id", employee.id)
-      const empPerms = ep || []
+      const rolePerms = rolePermsRes.data || []
+      const empPerms = empPermsRes.data || []
 
       // Merge unique permissions
       const permSet = new Set<string>()
@@ -71,36 +81,24 @@ export async function GET(request: NextRequest) {
     }
 
     return NextResponse.json(responseData)
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Failed to load profile settings." }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/settings/business", "Failed to load profile settings.")
   }
 }
 
 export async function PUT(request: NextRequest) {
   try {
-    const supabase = await getSupabaseServerClient()
-    const { data: { user } } = await supabase.auth.getUser()
-
-    if (!user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-
-    // 1. Get business of this user
-    const { data: business } = await supabase
-      .from("businesses")
-      .select("id")
-      .eq("user_id", user.id)
-      .maybeSingle()
-
-    if (!business) {
-      return NextResponse.json({ error: "Business profile not found." }, { status: 400 })
-    }
-
+    const { error, role, business } = await requireBusinessUser(request)
+    if (error) return error
+    if (role !== "OWNER") return NextResponse.json({ error: "Owner access required" }, { status: 403 })
+    const supabase = getSupabaseServiceRoleClient()
     const body = await request.json()
 
+    if (body.id && body.id !== business.id) return NextResponse.json({ error: "Workspace changed" }, { status: 409 })
     // 2. Allowed columns for update in businesses table
     const allowedColumns = [
       "name",
+      "business_type",
       "email",
       "phone",
       "address",
@@ -150,8 +148,8 @@ export async function PUT(request: NextRequest) {
     if (updateError) throw updateError
 
     return NextResponse.json(updatedBusiness)
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Failed to update profile settings." }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/settings/business", "Failed to update profile settings.")
   }
 }
 
@@ -167,50 +165,16 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const { name, email, phone, address, city, state, pincode, businessType } = body
 
-    if (!name || name.trim().length < 2) {
+    if (typeof name !== "string" || name.trim().length < 2) {
       return NextResponse.json({ error: "Business name must be at least 2 characters" }, { status: 400 })
     }
 
     const adminDb = getSupabaseServiceRoleClient()
 
-    // Create the business record
-    const { data: business, error: insertError } = await adminDb
-      .from("businesses")
-      .insert({
-        user_id: user.id,
-        name: name.trim(),
-        email: email || user.email || null,
-        phone: phone || null,
-        address: address || null,
-        city: city || null,
-        state: state || null,
-        pincode: pincode || null,
-        logo_url: businessType || null,
-      })
-      .select()
-      .single()
-
-    if (insertError) throw insertError
-
-    // Initialize free subscription
-    await adminDb
-      .from("subscriptions")
-      .insert({
-        business_id: business.id,
-        plan: "free",
-        plan_name: "free",
-        billing_cycle: "monthly",
-        status: "active",
-      })
-
-    // Log activity
-    await adminDb.from("activity_logs").insert({
-      business_id: business.id,
-      type: "business_created",
-      description: `Business workspace "${name}" created.`,
-      metadata: { business_id: business.id }
+    const { data: business, error } = await adminDb.rpc("cb_create_workspace", {
+      p_user: user.id, p_data: { name, email: email || user.email, phone, address, city, state, pincode, businessType },
     })
-
+    if (error || !business?.id) return NextResponse.json({ error: "Could not create workspace and subscription." }, { status: 503 })
     const response = NextResponse.json({ success: true, business }, { status: 201 })
 
     // Set active business cookie
@@ -222,8 +186,7 @@ export async function POST(request: NextRequest) {
     })
 
     return response
-  } catch (err: any) {
-    console.error("POST /api/settings/business error:", err)
-    return NextResponse.json({ error: err.message || "Failed to create business." }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/settings/business", "Failed to create business.")
   }
 }

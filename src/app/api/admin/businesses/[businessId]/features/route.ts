@@ -1,3 +1,4 @@
+import { apiFailure } from "@/lib/apiFailure"
 import { NextRequest, NextResponse } from "next/server"
 import { verifyAdminAccess, logAdminAction } from "../../../middleware"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
@@ -46,11 +47,8 @@ export async function GET(
       overrides: overrides || null,
       plan: plan || null,
     })
-  } catch (err: any) {
-    return NextResponse.json(
-      { error: err.message || "Failed to load features" },
-      { status: 500 }
-    )
+  } catch (err) {
+    return apiFailure(err, "/api/admin/businesses/[businessId]/features", "Failed to load features")
   }
 }
 
@@ -58,7 +56,7 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ businessId: string }> }
 ) {
-  const { admin, error, status } = await verifyAdminAccess()
+  const { admin, error, status } = await verifyAdminAccess("write")
   if (error) return NextResponse.json({ error }, { status })
 
   try {
@@ -121,11 +119,8 @@ export async function PATCH(
     // Return new effective features
     const features = await getBusinessFeatures(businessId)
     return NextResponse.json({ overrides: data, effective: features })
-  } catch (err: any) {
-    return NextResponse.json(
-      { error: err.message || "Failed to update features" },
-      { status: 500 }
-    )
+  } catch (err) {
+    return apiFailure(err, "/api/admin/businesses/[businessId]/features", "Failed to update features")
   }
 }
 
@@ -133,7 +128,7 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ businessId: string }> }
 ) {
-  const { admin, error, status } = await verifyAdminAccess()
+  const { admin, error, status } = await verifyAdminAccess("write")
   if (error) return NextResponse.json({ error }, { status })
 
   try {
@@ -194,10 +189,7 @@ export async function POST(
     }
 
     return NextResponse.json({ error: "Invalid action" }, { status: 400 })
-  } catch (err: any) {
-    return NextResponse.json(
-      { error: err.message || "Failed to process action" },
-      { status: 500 }
-    )
+  } catch (err) {
+    return apiFailure(err, "/api/admin/businesses/[businessId]/features", "Failed to process action")
   }
 }

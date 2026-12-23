@@ -40,7 +40,7 @@ export default async function AdminLayout({
     .maybeSingle()
 
   // Strict check
-  const isAdmin = !!adminUser || user.email === "aryan.nda.2163@gmail.com"
+  const isAdmin = !!adminUser
 
   if (!isAdmin) {
     console.warn(`Unauthorized admin portal access attempt by user ${user.id} (${user.email})`)

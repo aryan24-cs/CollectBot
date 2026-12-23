@@ -1,3 +1,4 @@
+import { apiFailure } from "@/lib/apiFailure"
 import { NextRequest, NextResponse } from "next/server"
 import getSupabaseServerClient from "@/lib/supabase/server"
 import { getUserWorkspaces, determineRoleDashboard } from "@/lib/auth/workspaces"
@@ -21,7 +22,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Verify user belongs to the requested business
-    const workspaces = await getUserWorkspaces(user.id, user.email || undefined)
+    const workspaces = await getUserWorkspaces(user.id)
     const targetWorkspace = workspaces.find((w) => w.businessId === businessId)
 
     if (!targetWorkspace) {
@@ -49,8 +50,7 @@ export async function POST(request: NextRequest) {
     })
 
     return response
-  } catch (err: any) {
-    console.error("POST /api/auth/switch-workspace error:", err)
-    return NextResponse.json({ error: err.message || "Failed to switch workspace" }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/auth/switch-workspace", "Failed to switch workspace")
   }
 }

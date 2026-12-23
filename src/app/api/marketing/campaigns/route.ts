@@ -1,5 +1,5 @@
+import { apiFailure } from "@/lib/apiFailure"
 import { NextRequest, NextResponse } from "next/server"
-import getSupabaseServerClient from "@/lib/supabase/server"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
 import { requireBusinessUser } from "@/lib/auth/checkRole"
 
@@ -13,18 +13,18 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const supabase = await getSupabaseServerClient()
+    const supabase = getSupabaseServiceRoleClient()
     const { data: campaigns, error: fetchError } = await supabase
       .from("marketing_campaigns")
-      .select("*")
+      .select("id, name, type, subject, content, scheduled_at, sent_at, status, total_recipients, delivered_count, clicked_count, revenue_generated, created_at")
       .eq("business_id", business.id)
       .order("created_at", { ascending: false })
 
     if (fetchError) throw fetchError
 
     return NextResponse.json({ campaigns })
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Failed to load campaigns." }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/marketing/campaigns", "Failed to load campaigns.")
   }
 }
 
@@ -54,11 +54,11 @@ export async function POST(request: NextRequest) {
         business_id: business.id,
         name,
         type,
-        status: scheduled_at ? "scheduled" : "completed",
+        status: "draft",
         subject: subject || null,
         content,
         scheduled_at: scheduled_at ? new Date(scheduled_at).toISOString() : null,
-        sent_at: scheduled_at ? null : new Date().toISOString(),
+        sent_at: null,
       })
       .select()
       .single()
@@ -68,13 +68,13 @@ export async function POST(request: NextRequest) {
     // Log general activity
     await adminDb.from("activity_logs").insert({
       business_id: business.id,
-      type: "campaign_launched",
-      description: `Campaign "${name}" (${type}) launched by ${role.toLowerCase()}.`,
+      type: "campaign_saved",
+      description: `Campaign "${name}" (${type}) saved by ${role.toLowerCase()}.`,
       metadata: { campaign_id: campaign.id, type },
     })
 
     return NextResponse.json({ success: true, campaign }, { status: 201 })
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Failed to create campaign." }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/marketing/campaigns", "Failed to create campaign.")
   }
 }

@@ -1,5 +1,7 @@
 "use client"
 
+import { useWorkspaceQuery, useWorkspaceWrite, ReadFailure, useWorkspace } from "@/components/layout/WorkspaceData"
+
 import * as React from "react"
 import { 
   Briefcase, 
@@ -47,15 +49,12 @@ const PIPELINE_STAGES = [
 ]
 
 export default function SalesWorkspacePage() {
-  const [leads, setLeads] = React.useState<Lead[]>([])
-  const [employees, setEmployees] = React.useState<{id: string; name: string}[]>([])
-  const [isLoading, setIsLoading] = React.useState(true)
-  const [isSubmitting, setIsSubmitting] = React.useState(false)
-  const [searchQuery, setSearchQuery] = React.useState("")
-  const [stageFilter, setStageFilter] = React.useState<string>("all")
-
+  const result = useWorkspaceQuery<{leads: Lead[]}>("/api/sales/leads")
+  const leads = result.data?.leads
+  const {workspaces, businessId} = useWorkspace()
   // Add Lead Dialog State
   const [isAddOpen, setIsAddOpen] = React.useState(false)
+  const employees = useWorkspaceQuery<{employees: {id:string;name:string}[]}>("/api/employees", isAddOpen).data?.employees ?? []
   const [leadForm, setLeadForm] = React.useState({
     name: "",
     email: "",
@@ -70,53 +69,15 @@ export default function SalesWorkspacePage() {
   // Edit Lead Status State
   const [movingLead, setMovingLead] = React.useState<Lead | null>(null)
   const [newStatus, setNewStatus] = React.useState<string>("")
+  const currentEmployeeId = workspaces.find(item => item.businessId === businessId)?.employeeId
+  const write = useWorkspaceWrite()
+  const isLoading = result.isPending
+  const [isSubmitting, setIsSubmitting] = React.useState(false)
+  const [searchQuery, setSearchQuery] = React.useState("")
+  const [stageFilter, setStageFilter] = React.useState<string>("all")
 
-  const [currentEmployeeId, setCurrentEmployeeId] = React.useState<string | null>(null)
-  const [isOwner, setIsOwner] = React.useState(true)
   const [leadScopeFilter, setLeadScopeFilter] = React.useState<"all" | "mine">("all")
 
-  const loadLeads = async () => {
-    try {
-      setIsLoading(true)
-      const res = await fetch("/api/sales/leads")
-      if (!res.ok) throw new Error("Failed to load leads.")
-      const data = await res.json()
-      setLeads(data.leads || [])
-    } catch (err: any) {
-      toast.error(err.message)
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  const loadProfile = async () => {
-    try {
-      const res = await fetch("/api/settings/business")
-      if (res.ok) {
-        const data = await res.json()
-        setIsOwner(data.isOwner !== false)
-        if (data.employee?.id) {
-          setCurrentEmployeeId(data.employee.id)
-        }
-      }
-    } catch (_) {}
-  }
-
-  const loadEmployees = async () => {
-    try {
-      const res = await fetch("/api/employees")
-      if (res.ok) {
-        const data = await res.json()
-        setEmployees(data.employees || [])
-      }
-    } catch (_) {}
-  }
-
-  React.useEffect(() => {
-    loadLeads()
-    loadEmployees()
-    loadProfile()
-  }, [])
 
   const handleAddSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -127,7 +88,7 @@ export default function SalesWorkspacePage() {
 
     setIsSubmitting(true)
     try {
-      const res = await fetch("/api/sales/leads", {
+      const res = await write("/api/sales/leads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(leadForm)
@@ -148,7 +109,6 @@ export default function SalesWorkspacePage() {
         assigned_to: "",
         status: "new"
       })
-      loadLeads()
     } catch (err: any) {
       toast.error(err.message)
     } finally {
@@ -161,7 +121,7 @@ export default function SalesWorkspacePage() {
 
     setIsSubmitting(true)
     try {
-      const res = await fetch(`/api/sales/leads/${movingLead.id}`, {
+      const res = await write(`/api/sales/leads/${movingLead.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: newStatus })
@@ -170,7 +130,6 @@ export default function SalesWorkspacePage() {
       if (!res.ok) throw new Error("Failed to change stage.")
       toast.success(`Shifted "${movingLead.name}" to ${newStatus}`)
       setMovingLead(null)
-      loadLeads()
     } catch (err: any) {
       toast.error(err.message)
     } finally {
@@ -182,31 +141,42 @@ export default function SalesWorkspacePage() {
     if (!confirm("Are you sure you want to remove this lead?")) return
 
     try {
-      const res = await fetch(`/api/sales/leads/${id}`, {
+      const res = await write(`/api/sales/leads/${id}`, {
         method: "DELETE"
       })
       if (!res.ok) throw new Error("Failed to delete lead.")
       toast.success("Lead soft deleted successfully.")
-      loadLeads()
     } catch (err: any) {
       toast.error(err.message)
     }
   }
 
-  // Filtered lists
-  const filteredLeads = leads.filter(l => {
-    const matchesSearch = l.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                          (l.company && l.company.toLowerCase().includes(searchQuery.toLowerCase()))
-    const matchesStage = stageFilter === "all" || l.status === stageFilter
-    const matchesScope = leadScopeFilter === "all" || (currentEmployeeId && l.assigned_to === currentEmployeeId)
-    return matchesSearch && matchesStage && matchesScope
-  })
+  // Filtered lists & KPI calculations
+  const filteredLeads = React.useMemo(() => {
+    const list = leads ?? []
+    const q = searchQuery.toLowerCase()
+    return list.filter(l => {
+      const matchesSearch = l.name.toLowerCase().includes(q) ||
+                            (l.company && l.company.toLowerCase().includes(q))
+      const matchesStage = stageFilter === "all" || l.status === stageFilter
+      const matchesScope = leadScopeFilter === "all" || (currentEmployeeId && l.assigned_to === currentEmployeeId)
+      return matchesSearch && matchesStage && matchesScope
+    })
+  }, [leads, searchQuery, stageFilter, leadScopeFilter, currentEmployeeId])
 
-  // Calculations
-  const totalLeads = leads.length
-  const wonLeads = leads.filter(l => l.status === "won")
-  const pipelineValue = leads.reduce((sum, l) => sum + (l.value || 0), 0)
-  const conversionRate = totalLeads > 0 ? ((wonLeads.length / totalLeads) * 100).toFixed(1) : "0"
+  const { totalLeads, pipelineValue, conversionRate } = React.useMemo(() => {
+    const list = leads ?? []
+    const total = list.length
+    const won = list.filter(l => l.status === "won").length
+    const value = list.reduce((sum, l) => sum + (l.value || 0), 0)
+    return {
+      totalLeads: total,
+      pipelineValue: value,
+      conversionRate: total > 0 ? ((won / total) * 100).toFixed(1) : "0",
+    }
+  }, [leads])
+
+  if (result.isLoadingError) return <ReadFailure retry={result.refetch} />
 
   return (
     <div className="space-y-6 select-none max-w-6xl mx-auto pb-12">

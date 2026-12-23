@@ -1,5 +1,7 @@
 "use client"
 
+import { useWorkspaceWrite } from "@/components/layout/WorkspaceData"
+
 import * as React from "react"
 import { 
   ShieldAlert, 
@@ -56,6 +58,7 @@ interface CustomRole {
 }
 
 export default function RolesSettingsPage() {
+  const write = useWorkspaceWrite()
   const [roles, setRoles] = React.useState<CustomRole[]>([])
   const [selectedRole, setSelectedRole] = React.useState<CustomRole | null>(null)
   const [isLoading, setIsLoading] = React.useState(true)
@@ -69,21 +72,26 @@ export default function RolesSettingsPage() {
   // Selected role permission matrix editing state
   const [editingPermissions, setEditingPermissions] = React.useState<RolePermission[]>([])
 
+  function handleSelectRole(role: CustomRole) {
+    setSelectedRole(role)
+    setEditingPermissions([...role.permissions])
+  }
+
   const loadRoles = async () => {
     try {
       setIsLoading(true)
       const res = await fetch("/api/roles")
       if (!res.ok) throw new Error("Failed to load custom roles.")
       const data = await res.json()
-      const rolesList = data.roles || []
+      const rolesList: CustomRole[] = data.roles || []
       setRoles(rolesList)
       
       // Auto-select first role if none selected
       if (rolesList.length > 0) {
-        if (!selectedRole || !rolesList.find((r: any) => r.id === selectedRole.id)) {
+        if (!selectedRole || !rolesList.find((r) => r.id === selectedRole.id)) {
           handleSelectRole(rolesList[0])
         } else {
-          const freshSelected = rolesList.find((r: any) => r.id === selectedRole.id)
+          const freshSelected = rolesList.find((r) => r.id === selectedRole.id)
           if (freshSelected) handleSelectRole(freshSelected)
         }
       } else {
@@ -100,11 +108,6 @@ export default function RolesSettingsPage() {
     loadRoles()
   }, [])
 
-  const handleSelectRole = (role: CustomRole) => {
-    setSelectedRole(role)
-    setEditingPermissions([...role.permissions])
-  }
-
   const handleTogglePermission = (category: string, action: string) => {
     setEditingPermissions((prev) => {
       const exists = prev.some(p => p.category === category && p.action === action)
@@ -120,7 +123,7 @@ export default function RolesSettingsPage() {
     if (!selectedRole) return
     setIsSubmitting(true)
     try {
-      const res = await fetch(`/api/roles/${selectedRole.id}`, {
+      const res = await write(`/api/roles/${selectedRole.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -153,7 +156,7 @@ export default function RolesSettingsPage() {
 
     setIsSubmitting(true)
     try {
-      const res = await fetch("/api/roles", {
+      const res = await write("/api/roles", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -184,7 +187,7 @@ export default function RolesSettingsPage() {
     if (!confirm("Are you sure you want to permanently delete this role? Any employees under this role will reset to standard workspace users.")) return
 
     try {
-      const res = await fetch(`/api/roles/${roleId}`, {
+      const res = await write(`/api/roles/${roleId}`, {
         method: "DELETE"
       })
 

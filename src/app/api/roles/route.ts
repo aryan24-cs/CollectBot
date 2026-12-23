@@ -1,3 +1,4 @@
+import { apiFailure } from "@/lib/apiFailure"
 import { NextRequest, NextResponse } from "next/server"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
 import { requireBusinessUser } from "@/lib/auth/checkRole"
@@ -37,8 +38,8 @@ export async function GET(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true, roles: [] })
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Failed to load roles" }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/roles", "Failed to load roles")
   }
 }
 
@@ -104,7 +105,7 @@ export async function POST(request: NextRequest) {
     })
 
     return NextResponse.json({ success: true, role: newRole })
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Failed to create role" }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/roles", "Failed to create role")
   }
 }

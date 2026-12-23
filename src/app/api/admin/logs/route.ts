@@ -1,3 +1,4 @@
+import { apiFailure } from "@/lib/apiFailure"
 import { NextRequest, NextResponse } from "next/server"
 import { verifyAdminAccess } from "../middleware"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
@@ -35,10 +36,7 @@ export async function GET(request: NextRequest) {
       page,
       limit,
     })
-  } catch (err: any) {
-    return NextResponse.json(
-      { error: err.message || "Failed to load logs" },
-      { status: 500 }
-    )
+  } catch (err) {
+    return apiFailure(err, "/api/admin/logs", "Failed to load logs")
   }
 }

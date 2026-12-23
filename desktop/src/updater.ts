@@ -1,3 +1,4 @@
+import { log } from "./diagnostics"
 import { autoUpdater, UpdateInfo } from "electron-updater"
 import { app, BrowserWindow, dialog, Notification } from "electron"
 import path from "node:path"
@@ -59,9 +60,15 @@ export function getUpdateChannel(): UpdateChannel {
       const raw = fs.readFileSync(configPath, "utf-8")
       const parsed = JSON.parse(raw)
       if (parsed.channel === "beta") return "beta"
+      if (parsed.channel === "stable") return "stable"
     }
   } catch {
-    // Fall back safely to stable on read errors
+    // Fall back safely on read errors
+  }
+  // If no user preference is stored, infer channel from installed application version
+  const version = (app.getVersion() || "").toLowerCase()
+  if (version.includes("beta") || version.includes("alpha") || version.includes("rc")) {
+    return "beta"
   }
   return "stable"
 }
@@ -79,7 +86,8 @@ export function setUpdateChannel(channel: UpdateChannel): boolean {
 
     activeStatus.channel = channel
     // For stable channel, channel must be null (or latest) so electron-updater looks for latest.yml
-    autoUpdater.channel = channel === "beta" ? "beta" : null
+    autoUpdater.channel = channel === "beta" ? "beta" : "latest"
+    autoUpdater.allowDowngrade = false
     autoUpdater.allowPrerelease = channel === "beta"
 
     console.log(`[AutoUpdater] Update channel explicitly switched to: ${channel}`)
@@ -161,8 +169,12 @@ export function isCriticalFinancialRoute(url: string | null | undefined): boolea
 
 export function initAutoUpdater(mainWindow: BrowserWindow, isDev: boolean): void {
   const currentChannel = getUpdateChannel()
+  activeStatus.currentVersion = app.getVersion()
   activeStatus.channel = currentChannel
   loadLoopState()
+
+  const feedFileName = currentChannel === "beta" ? "beta.yml" : "latest.yml"
+  console.log(`[AutoUpdater] Initializing updater (App Version: v${app.getVersion()}, Channel: ${currentChannel}, Feed: ${feedFileName})`)
 
   if (isDev) {
     console.log("[AutoUpdater] Development environment detected. Auto-update checks disabled.")
@@ -170,22 +182,30 @@ export function initAutoUpdater(mainWindow: BrowserWindow, isDev: boolean): void
   }
 
   // Configure autoUpdater parameters
+  autoUpdater.logger = null
   autoUpdater.autoDownload = true
+  log("updater-channel", currentChannel)
   autoUpdater.autoInstallOnAppQuit = true
+  autoUpdater.channel = currentChannel === "beta" ? "beta" : "latest"
   autoUpdater.allowDowngrade = false
-  autoUpdater.channel = currentChannel === "beta" ? "beta" : null
   autoUpdater.allowPrerelease = currentChannel === "beta"
+
+  console.log(`[AutoUpdater] Configured channel target: ${autoUpdater.channel || "latest (stable)"} (allowPrerelease: ${autoUpdater.allowPrerelease})`)
 
   // 1. Checking for update
   autoUpdater.on("checking-for-update", () => {
-    console.log(`[AutoUpdater] Querying release feed for updates (Channel: ${currentChannel})...`)
+    console.log(`[AutoUpdater] Querying release feed for updates (Channel: ${currentChannel}, Feed: ${feedFileName})...`)
     activeStatus.status = "checking"
+    activeStatus.error = undefined
+    log("checking", activeStatus.channel)
   })
 
   // 2. Update Available
   autoUpdater.on("update-available", (info: UpdateInfo) => {
     console.log(`[AutoUpdater] Update available: v${info.version} (Published: ${info.releaseDate})`)
+    isManualCheck = false
     activeStatus.status = "available"
+    log("available", info.version)
     activeStatus.updateInfo = {
       version: info.version,
       releaseDate: info.releaseDate,
@@ -218,7 +238,7 @@ export function initAutoUpdater(mainWindow: BrowserWindow, isDev: boolean): void
 
     if (isManualCheck) {
       isManualCheck = false
-      dialog.showMessageBox(mainWindow, {
+      dialog.showMessageBoxSync(mainWindow, {
         type: "info",
         title: "No Updates Available",
         message: "CollectBot is Up to Date",
@@ -241,6 +261,8 @@ export function initAutoUpdater(mainWindow: BrowserWindow, isDev: boolean): void
   // 5. Update Downloaded & Ready
   autoUpdater.on("update-downloaded", (info: UpdateInfo) => {
     console.log(`[AutoUpdater] Update v${info.version} downloaded successfully.`)
+    clearUpdateFailureState()
+    log("downloaded", info.version)
     activeStatus.status = "downloaded"
     activeStatus.updateInfo = {
       version: info.version,
@@ -256,7 +278,7 @@ export function initAutoUpdater(mainWindow: BrowserWindow, isDev: boolean): void
     } catch {}
 
     if (isCriticalFinancialRoute(currentUrl)) {
-      console.log(`[AutoUpdater] User on critical financial route (${currentUrl}). Deferring restart prompt.`)
+      console.log(`[AutoUpdater] User on critical financial route (protected). Deferring restart prompt.`)
       attachDeferredPrompt(mainWindow, info.version)
     } else {
       promptUserToRestart(mainWindow, info.version)
@@ -265,23 +287,45 @@ export function initAutoUpdater(mainWindow: BrowserWindow, isDev: boolean): void
 
   // 6. Error Handling
   autoUpdater.on("error", (err) => {
-    console.error("[AutoUpdater] Update error:", err?.message || err)
-    activeStatus.status = "error"
-    activeStatus.error = err?.message || "An unexpected error occurred during update."
+    const errMessage = err?.message || String(err)
+    const is404 = errMessage.includes("404") || errMessage.includes("Cannot find")
 
-    if (activeStatus.updateInfo?.version) {
-      recordUpdateFailure(activeStatus.updateInfo.version)
+    log("updater-error", is404 ? "Feed unavailable" : err)
+    if (is404) {
+      console.log(
+        `[AutoUpdater] Release feed currently unavailable (Channel: ${currentChannel}, Status: 404 Not Found). This is normal until an official GitHub release with '${feedFileName}' is published.`
+      )
+      activeStatus.status = "error"
+      activeStatus.error = "Update feed unavailable"
+    } else {
+      log("update-failure", err)
+      activeStatus.status = "error"
+      activeStatus.error = "Unable to check for updates."
+
+      if (activeStatus.updateInfo?.version) {
+        recordUpdateFailure(activeStatus.updateInfo.version)
+      }
     }
 
-    if (isManualCheck) {
+    if (isManualCheck && !mainWindow.isDestroyed()) {
       isManualCheck = false
-      dialog.showMessageBox(mainWindow, {
-        type: "warning",
-        title: "Update Check Failed",
-        message: "Unable to Check for Updates",
-        detail: `A network or server error occurred: ${err?.message || "Check your internet connection."}`,
-        buttons: ["OK"],
-      })
+      if (is404) {
+        dialog.showMessageBoxSync(mainWindow, {
+          type: "info",
+          title: "Update Feed Unavailable",
+          message: "No Updates Found",
+          detail: `The update feed for the '${currentChannel}' channel has not been published to GitHub yet. You are running CollectBot v${app.getVersion()}.`,
+          buttons: ["OK"],
+        })
+      } else {
+        dialog.showMessageBoxSync(mainWindow, {
+          type: "warning",
+          title: "Update Check Failed",
+          message: "Unable to Check for Updates",
+          detail: "Please check your connection and try again.",
+          buttons: ["OK"],
+        })
+      }
     }
   })
 
@@ -289,7 +333,12 @@ export function initAutoUpdater(mainWindow: BrowserWindow, isDev: boolean): void
   setTimeout(() => {
     if (!updateLoopTracker.circuitBroken) {
       autoUpdater.checkForUpdates().catch((err) => {
-        console.warn("[AutoUpdater] Initial silent update check failed:", err?.message)
+        const msg = err?.message || String(err)
+        if (msg.includes("404") || msg.includes("Cannot find")) {
+          console.log(`[AutoUpdater] Initial background update check: release feed '${feedFileName}' not yet published on GitHub. Skipping cleanly.`)
+        } else {
+          log("update-check", err)
+        }
       })
     }
   }, 5000)
@@ -319,12 +368,13 @@ export function checkForUpdatesManually(mainWindow: BrowserWindow): void {
   clearUpdateFailureState() // Manual check resets circuit breaker
   console.log("[AutoUpdater] Manual update check initiated by user.")
   autoUpdater.checkForUpdates().catch((err) => {
+    if (!isManualCheck || mainWindow.isDestroyed()) return
     isManualCheck = false
-    dialog.showMessageBox(mainWindow, {
+    dialog.showMessageBoxSync(mainWindow, {
       type: "warning",
       title: "Update Check Failed",
       message: "Could Not Connect to Update Server",
-      detail: err?.message || "Please check your network connection and try again.",
+      detail: "Please check your network connection and try again.",
       buttons: ["OK"],
     })
   })
@@ -351,5 +401,5 @@ function promptUserToRestart(mainWindow: BrowserWindow, newVersion: string): voi
       } else {
         console.log("[AutoUpdater] User postponed restart. Update will install silently on app quit.")
       }
-    })
+    }).catch(error => log("restart-dialog", error))
 }

@@ -1,5 +1,7 @@
 "use client"
 
+import { useWorkspaceQuery, useWorkspaceWrite, ReadFailure } from "@/components/layout/WorkspaceData"
+
 import * as React from "react"
 import { 
   Bell, 
@@ -26,7 +28,11 @@ interface Campaign {
   id: string
   name: string
   type: "email" | "whatsapp" | "sms" | "social"
-  status: "draft" | "scheduled" | "sending" | "sent" | "failed"
+  delivered_count: number
+  total_recipients: number
+  clicked_count: number
+  revenue_generated: number
+  status: "draft" | "scheduled" | "sending" | "completed" | "failed" | "cancelled"
   subject: string | null
   content: string
   scheduled_at: string | null
@@ -45,9 +51,13 @@ interface Coupon {
 }
 
 export default function MarketingWorkspacePage() {
-  const [campaigns, setCampaigns] = React.useState<Campaign[]>([])
-  const [coupons, setCoupons] = React.useState<Coupon[]>([])
-  const [isLoading, setIsLoading] = React.useState(true)
+  const result = useWorkspaceQuery<{campaigns: Campaign[]}>("/api/marketing/campaigns")
+  const offers = useWorkspaceQuery<{coupons: Coupon[]}>("/api/marketing/coupons")
+  const campaignList = result.data?.campaigns
+  const campaigns = campaignList ?? []
+  const coupons = offers.data?.coupons ?? []
+  const write = useWorkspaceWrite()
+  const isLoading = result.isPending || offers.isPending
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [activeTab, setActiveTab] = React.useState<"campaigns" | "coupons">("campaigns")
 
@@ -71,35 +81,15 @@ export default function MarketingWorkspacePage() {
     max_uses: ""
   })
 
-  const loadCampaigns = async () => {
-    try {
-      const res = await fetch("/api/marketing/campaigns")
-      if (res.ok) {
-        const data = await res.json()
-        setCampaigns(data.campaigns || [])
-      }
-    } catch (_) {}
-  }
 
-  const loadCoupons = async () => {
-    try {
-      const res = await fetch("/api/marketing/coupons")
-      if (res.ok) {
-        const data = await res.json()
-        setCoupons(data.coupons || [])
-      }
-    } catch (_) {}
-  }
-
-  const loadAllData = async () => {
-    setIsLoading(true)
-    await Promise.all([loadCampaigns(), loadCoupons()])
-    setIsLoading(false)
-  }
-
-  React.useEffect(() => {
-    loadAllData()
-  }, [])
+  const { delivered, clicks, revenue } = React.useMemo(() => {
+    const list = campaignList ?? []
+    return {
+      delivered: list.reduce((sum, c) => sum + Number(c.delivered_count || 0), 0),
+      clicks: list.reduce((sum, c) => sum + Number(c.clicked_count || 0), 0),
+      revenue: list.reduce((sum, c) => sum + Number(c.revenue_generated || 0), 0),
+    }
+  }, [campaignList])
 
   const handleCampaignSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -110,14 +100,14 @@ export default function MarketingWorkspacePage() {
 
     setIsSubmitting(true)
     try {
-      const res = await fetch("/api/marketing/campaigns", {
+      const res = await write("/api/marketing/campaigns", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(campaignForm)
       })
 
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || "Failed to launch campaign.")
+      if (!res.ok) throw new Error(data.error || "Failed to save draft.")
 
       toast.success(`Campaign "${campaignForm.name}" registered successfully!`)
       setIsCampaignOpen(false)
@@ -128,7 +118,6 @@ export default function MarketingWorkspacePage() {
         content: "",
         scheduled_at: ""
       })
-      loadCampaigns()
     } catch (err: any) {
       toast.error(err.message)
     } finally {
@@ -145,7 +134,7 @@ export default function MarketingWorkspacePage() {
 
     setIsSubmitting(true)
     try {
-      const res = await fetch("/api/marketing/coupons", {
+      const res = await write("/api/marketing/coupons", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(couponForm)
@@ -163,13 +152,15 @@ export default function MarketingWorkspacePage() {
         expires_at: "",
         max_uses: ""
       })
-      loadCoupons()
     } catch (err: any) {
       toast.error(err.message)
     } finally {
       setIsSubmitting(false)
     }
   }
+
+  if (result.isLoadingError) return <ReadFailure retry={result.refetch} />
+  if (offers.isLoadingError) return <ReadFailure retry={offers.refetch} />
 
   return (
     <div className="space-y-6 select-none max-w-6xl mx-auto pb-12">
@@ -186,7 +177,7 @@ export default function MarketingWorkspacePage() {
               className="btn-primary px-5 py-2.5 rounded-button text-xs font-bold gap-2 shadow-soft flex items-center shrink-0 cursor-pointer"
             >
               <Send className="w-4 h-4" />
-              Launch Campaign
+              New campaign
             </button>
           ) : (
             <button
@@ -211,8 +202,8 @@ export default function MarketingWorkspacePage() {
               </div>
             </div>
             <div className="mt-3.5">
-              <span className="text-2xl font-black text-ink-black tracking-tight">4,850</span>
-              <p className="text-[9px] text-ink-secondary font-bold uppercase mt-1">Total Audience Reach</p>
+              <span className="text-2xl font-black text-ink-black tracking-tight">{delivered.toLocaleString("en-IN")}</span>
+              <p className="text-[9px] text-ink-secondary font-bold uppercase mt-1">Delivered messages</p>
             </div>
           </CardContent>
         </Card>
@@ -226,8 +217,8 @@ export default function MarketingWorkspacePage() {
               </div>
             </div>
             <div className="mt-3.5">
-              <span className="text-2xl font-black text-ink-black tracking-tight">18.4%</span>
-              <p className="text-[9px] text-ink-secondary font-bold uppercase mt-1">Average click-through rates</p>
+              <span className="text-2xl font-black text-ink-black tracking-tight">{delivered ? (clicks * 100 / delivered).toFixed(1) + "%" : "—"}</span>
+              <p className="text-[9px] text-ink-secondary font-bold uppercase mt-1">Clicks per delivery</p>
             </div>
           </CardContent>
         </Card>
@@ -241,7 +232,7 @@ export default function MarketingWorkspacePage() {
               </div>
             </div>
             <div className="mt-3.5">
-              <span className="text-2xl font-black text-ink-black tracking-tight">₹42,500</span>
+              <span className="text-2xl font-black text-ink-black tracking-tight">{revenue.toLocaleString("en-IN", { style: "currency", currency: "INR" })}</span>
               <p className="text-[9px] text-ink-secondary font-bold uppercase mt-1">Marketing attribution sales</p>
             </div>
           </CardContent>
@@ -299,7 +290,7 @@ export default function MarketingWorkspacePage() {
                 <div>
                   <CardTitle className="text-xs font-bold text-ink-black">{camp.name}</CardTitle>
                   <CardDescription className="text-[9px] font-mono mt-1">
-                    Sent at: {camp.sent_at ? new Date(camp.sent_at).toLocaleDateString() : "Scheduled"}
+                    {camp.sent_at ? new Date(camp.sent_at).toLocaleDateString() : "Not sent"}
                   </CardDescription>
                 </div>
                 <span className={cn(
@@ -319,13 +310,13 @@ export default function MarketingWorkspacePage() {
                   </p>
                 )}
                 <p className="text-[10px] text-ink-secondary line-clamp-3 italic">
-                  "{camp.content}"
+                  &quot;{camp.content}&quot;
                 </p>
                 <div className="pt-2 border-t border-cream-200 flex justify-between items-center text-[9px] text-ink-secondary font-bold">
                   <span>Status:</span>
                   <span className={cn(
                     "uppercase",
-                    camp.status === "sent" && "text-emerald-600",
+                    camp.status === "completed" && "text-emerald-600",
                     camp.status === "scheduled" && "text-blue-600",
                     camp.status === "draft" && "text-ink-secondary"
                   )}>
@@ -339,8 +330,8 @@ export default function MarketingWorkspacePage() {
           {campaigns.length === 0 && (
             <div className="col-span-full py-16 text-center bg-white border border-[#EEE9E4] rounded-card">
               <Activity className="w-10 h-10 text-ink-secondary/35 mx-auto mb-3" />
-              <p className="text-xs font-bold text-ink-black uppercase tracking-wider">No campaigns launched yet</p>
-              <p className="text-[10px] text-ink-secondary mt-1">Design and broadcast campaign templates to engage contacts.</p>
+              <p className="text-xs font-bold text-ink-black uppercase tracking-wider">No campaigns yet</p>
+              <p className="text-[10px] text-ink-secondary mt-1">Create a draft to prepare your first campaign.</p>
             </div>
           )}
         </div>
@@ -392,10 +383,10 @@ export default function MarketingWorkspacePage() {
           <DialogHeader>
             <DialogTitle className="text-lg font-bold text-ink-black flex items-center gap-1">
               <Sparkles className="w-5 h-5 text-[#E91E63]" />
-              Launch Automation Campaign
+              Create campaign draft
             </DialogTitle>
             <DialogDescription className="text-ink-secondary text-xs mt-1.5">
-              Select details to broadcast campaign messages.
+              Save a draft and a proposed send time. Delivery is not connected.
             </DialogDescription>
           </DialogHeader>
 
@@ -480,10 +471,10 @@ export default function MarketingWorkspacePage() {
                 {isSubmitting ? (
                   <>
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    Launching...
+                    Saving...
                   </>
                 ) : (
-                  "Broadcast Campaign"
+                  "Save draft"
                 )}
               </button>
             </DialogFooter>

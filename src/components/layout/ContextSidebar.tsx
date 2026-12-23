@@ -1,9 +1,11 @@
 "use client"
 
 import * as React from "react"
+import { useNavigationIntent, useWorkspace, useWorkspaceQuery, leaveWorkspace } from "./WorkspaceData"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { 
+  type LucideIcon,
   LayoutDashboard,
   FileText,
   Users,
@@ -45,15 +47,109 @@ interface ContextSidebarProps {
   }
 }
 
-interface UserWorkspaceItem {
-  businessId: string
-  businessName: string
-  businessLogo?: string | null
-  role: "OWNER" | "FINANCE" | "SALES" | "MARKETING"
-  designation?: string | null
-  isOwner: boolean
-  targetDashboard: string
-}
+// Helper component for a nav link
+const NavLink = React.memo(({
+  intent, pathname, href,
+  icon: Icon,
+  label,
+  badge,
+  badgeVariant = "default",
+}: {
+  intent: ReturnType<typeof useNavigationIntent>
+  pathname: string
+  href: string
+  icon: LucideIcon
+  label: string
+  badge?: number | string
+  badgeVariant?: "default" | "danger"
+}) => (
+  <Link
+    href={href}
+    {...intent(href)}
+    className={cn(
+      "flex items-center justify-between px-3 py-2 rounded-lg text-[13px] font-semibold transition-all duration-150",
+      (pathname === href || pathname.startsWith(href + "/"))
+        ? "bg-white text-ink-primary shadow-sm border border-[#EEE9E4]"
+        : "text-ink-secondary hover:bg-white/50 hover:text-ink-primary"
+    )}
+  >
+    <div className="flex items-center gap-2.5">
+      <Icon className={cn("w-4 h-4 shrink-0", (pathname === href || pathname.startsWith(href + "/")) ? "text-[#E91E63]" : "text-ink-muted")} />
+      <span>{label}</span>
+    </div>
+    {badge !== undefined && badge !== 0 && (
+      <span
+        className={cn(
+          "px-1.5 py-0.5 rounded-full text-[9px] font-bold leading-none",
+          badgeVariant === "danger"
+            ? "bg-[#FFEBEE] text-[#C62828]"
+            : "bg-cream-200 text-ink-secondary"
+        )}
+      >
+        {badge}
+      </span>
+    )}
+  </Link>
+))
+NavLink.displayName = "NavLink"
+
+// Helper component for a section header
+const SectionHeader = React.memo(({ label, sectionKey, toggleSection, expandedSections }: { label: string; sectionKey: string; toggleSection: (key: string) => void; expandedSections: Record<string, boolean> }) => (
+  <button
+    onClick={() => toggleSection(sectionKey)}
+    className="flex items-center justify-between w-full px-3 py-1.5 text-[9px] font-bold tracking-widest uppercase text-ink-muted hover:text-ink-secondary transition-colors cursor-pointer"
+  >
+    <span>{label}</span>
+    <ChevronRight
+      className={cn(
+        "w-3 h-3 transition-transform duration-200",
+        expandedSections[sectionKey] && "rotate-90"
+      )}
+    />
+  </button>
+))
+SectionHeader.displayName = "SectionHeader"
+
+// Helper: inline sub-link
+const SubLink = React.memo(({
+  intent, pathname, href,
+  label,
+  badge,
+  badgeVariant = "default",
+}: {
+  intent: ReturnType<typeof useNavigationIntent>
+  pathname: string
+  href: string
+  label: string
+  badge?: number | string
+  badgeVariant?: "default" | "danger"
+}) => (
+  <Link
+    href={href}
+    {...intent(href)}
+    className={cn(
+      "flex items-center justify-between py-1.5 px-2 rounded-md text-[12px] transition-colors",
+      pathname === href || (href.includes("?") && pathname === href.split("?")[0])
+        ? "text-ink-primary font-semibold bg-white/40"
+        : "text-ink-secondary hover:text-ink-primary hover:bg-white/30"
+    )}
+  >
+    <span>{label}</span>
+    {badge !== undefined && badge !== 0 && (
+      <span
+        className={cn(
+          "px-1.5 py-0.5 rounded-full text-[9px] font-bold leading-none",
+          badgeVariant === "danger"
+            ? "bg-[#FFEBEE] text-[#C62828]"
+            : "bg-cream-200/80 text-ink-muted"
+        )}
+      >
+        {badge}
+      </span>
+    )}
+  </Link>
+))
+SubLink.displayName = "SubLink"
 
 export default function ContextSidebar({ business }: ContextSidebarProps) {
   const pathname = usePathname()
@@ -61,21 +157,10 @@ export default function ContextSidebar({ business }: ContextSidebarProps) {
   const supabase = getSupabaseBrowserClient()
   const [isLoggingOut, setIsLoggingOut] = React.useState(false)
   const [switchingId, setSwitchingId] = React.useState<string | null>(null)
-  const [allWorkspaces, setAllWorkspaces] = React.useState<UserWorkspaceItem[]>([])
-
-  const [stats, setStats] = React.useState({
-    allInvoices: 0,
-    draftInvoices: 0,
-    sentInvoices: 0,
-    overdueInvoices: 0,
-    allClients: 0,
-    vipClients: 0,
-    slowPayers: 0,
-  })
-
-  const [permissions, setPermissions] = React.useState<string[]>(["all"])
-  const [isOwner, setIsOwner] = React.useState(true)
-  const [employeeType, setEmployeeType] = React.useState<string>("OWNER")
+  const { workspaces: allWorkspaces, role: employeeType } = useWorkspace()
+  const isOwner = employeeType === "OWNER"
+  const intent = useNavigationIntent()
+  const { data: stats = {} } = useWorkspaceQuery<Record<string, number>>("/api/stats/sidebar")
 
   // Collapsible section state
   const [expandedSections, setExpandedSections] = React.useState<Record<string, boolean>>({
@@ -86,73 +171,9 @@ export default function ContextSidebar({ business }: ContextSidebarProps) {
     workspace: true,
   })
 
-  const toggleSection = (key: string) => {
+  const toggleSection = React.useCallback((key: string) => {
     setExpandedSections((prev) => ({ ...prev, [key]: !prev[key] }))
-  }
-
-  // Load all user workspaces for the switcher dropdown
-  React.useEffect(() => {
-    async function loadWorkspaces() {
-      try {
-        const res = await fetch("/api/auth/workspaces")
-        const contentType = res.headers.get("content-type") || ""
-        if (res.ok && contentType.includes("application/json")) {
-          const data = await res.json()
-          if (data.workspaces) {
-            setAllWorkspaces(data.workspaces)
-          }
-        }
-      } catch (_) {}
-    }
-    loadWorkspaces()
   }, [])
-
-  // Load user permissions once per workspace
-  React.useEffect(() => {
-    async function loadPermissions() {
-      try {
-        const res = await fetch("/api/settings/business")
-        const contentType = res.headers.get("content-type") || ""
-        if (res.ok && contentType.includes("application/json")) {
-          const data = await res.json()
-          setIsOwner(data.isOwner !== false)
-          setPermissions(data.permissions || ["all"])
-          if (data.employee?.employee_type) {
-            setEmployeeType(data.employee.employee_type)
-          } else if (data.isOwner !== false) {
-            setEmployeeType("OWNER")
-          }
-        }
-      } catch (err) {
-        console.error("Failed to load user permissions:", err)
-      }
-    }
-    loadPermissions()
-  }, [business.id])
-
-  // Load lightweight aggregate badge stats (~150 bytes, ~10ms)
-  React.useEffect(() => {
-    async function loadStats() {
-      try {
-        const res = await fetch("/api/stats/sidebar")
-        const contentType = res.headers.get("content-type") || ""
-        if (res.ok && contentType.includes("application/json")) {
-          const data = await res.json()
-          setStats((prev) => ({
-            ...prev,
-            allInvoices: data.allInvoices || 0,
-            draftInvoices: data.draftInvoices || 0,
-            sentInvoices: data.sentInvoices || 0,
-            overdueInvoices: data.overdueInvoices || 0,
-            allClients: data.allClients || 0,
-            vipClients: data.vipClients || 0,
-            slowPayers: data.slowPayers || 0,
-          }))
-        }
-      } catch (_) {}
-    }
-    loadStats()
-  }, [pathname, business.id])
 
   const handleSwitchWorkspace = async (businessId: string, targetDashboard: string) => {
     if (businessId === business.id) return
@@ -169,10 +190,9 @@ export default function ContextSidebar({ business }: ContextSidebarProps) {
       if (!res.ok) throw new Error(data.error || "Failed to switch workspace")
 
       toast.success(`Switched to ${data.businessName || "Workspace"}`)
-      router.push(data.destination || targetDashboard || "/dashboard")
-      router.refresh()
-    } catch (err: any) {
-      toast.error(err.message || "Failed to switch workspace")
+      leaveWorkspace(data.destination || targetDashboard || "/dashboard")
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to switch workspace")
       setSwitchingId(null)
     }
   }
@@ -180,9 +200,9 @@ export default function ContextSidebar({ business }: ContextSidebarProps) {
   const handleLogout = async () => {
     setIsLoggingOut(true)
     try {
-      await supabase.auth.signOut()
-      router.push("/login")
-      router.refresh()
+      const { error } = await supabase.auth.signOut()
+      if (error) throw error
+      leaveWorkspace("/login")
     } catch (error) {
       console.error("Logout failed:", error)
     } finally {
@@ -200,101 +220,6 @@ export default function ContextSidebar({ business }: ContextSidebarProps) {
       : employeeType === "MARKETING"
       ? "/dashboard/marketing"
       : "/dashboard"
-
-  // Helper component for a nav link
-  const NavLink = ({
-    href,
-    icon: Icon,
-    label,
-    badge,
-    badgeVariant = "default",
-  }: {
-    href: string
-    icon: any
-    label: string
-    badge?: number | string
-    badgeVariant?: "default" | "danger"
-  }) => (
-    <Link
-      href={href}
-      className={cn(
-        "flex items-center justify-between px-3 py-2 rounded-lg text-[13px] font-semibold transition-all duration-150",
-        isTabActive(href)
-          ? "bg-white text-ink-primary shadow-sm border border-[#EEE9E4]"
-          : "text-ink-secondary hover:bg-white/50 hover:text-ink-primary"
-      )}
-    >
-      <div className="flex items-center gap-2.5">
-        <Icon className={cn("w-4 h-4 shrink-0", isTabActive(href) ? "text-[#E91E63]" : "text-ink-muted")} />
-        <span>{label}</span>
-      </div>
-      {badge !== undefined && badge !== 0 && (
-        <span
-          className={cn(
-            "px-1.5 py-0.5 rounded-full text-[9px] font-bold leading-none",
-            badgeVariant === "danger"
-              ? "bg-[#FFEBEE] text-[#C62828]"
-              : "bg-cream-200 text-ink-secondary"
-          )}
-        >
-          {badge}
-        </span>
-      )}
-    </Link>
-  )
-
-  // Helper component for a section header
-  const SectionHeader = ({ label, sectionKey }: { label: string; sectionKey: string }) => (
-    <button
-      onClick={() => toggleSection(sectionKey)}
-      className="flex items-center justify-between w-full px-3 py-1.5 text-[9px] font-bold tracking-widest uppercase text-ink-muted hover:text-ink-secondary transition-colors cursor-pointer"
-    >
-      <span>{label}</span>
-      <ChevronRight
-        className={cn(
-          "w-3 h-3 transition-transform duration-200",
-          expandedSections[sectionKey] && "rotate-90"
-        )}
-      />
-    </button>
-  )
-
-  // Helper: inline sub-link
-  const SubLink = ({
-    href,
-    label,
-    badge,
-    badgeVariant = "default",
-  }: {
-    href: string
-    label: string
-    badge?: number | string
-    badgeVariant?: "default" | "danger"
-  }) => (
-    <Link
-      href={href}
-      className={cn(
-        "flex items-center justify-between py-1.5 px-2 rounded-md text-[12px] transition-colors",
-        pathname === href || (href.includes("?") && pathname === href.split("?")[0])
-          ? "text-ink-primary font-semibold bg-white/40"
-          : "text-ink-secondary hover:text-ink-primary hover:bg-white/30"
-      )}
-    >
-      <span>{label}</span>
-      {badge !== undefined && badge !== 0 && (
-        <span
-          className={cn(
-            "px-1.5 py-0.5 rounded-full text-[9px] font-bold leading-none",
-            badgeVariant === "danger"
-              ? "bg-[#FFEBEE] text-[#C62828]"
-              : "bg-cream-200/80 text-ink-muted"
-          )}
-        >
-          {badge}
-        </span>
-      )}
-    </Link>
-  )
 
   // Compute section visibility
   const showSalesHub = employeeType === "OWNER" || employeeType === "SALES"
@@ -391,7 +316,7 @@ export default function ContextSidebar({ business }: ContextSidebarProps) {
               )}
 
               <DropdownMenuItem
-                onClick={() => router.push("/onboarding")}
+                onClick={() => router.push("/onboarding?new=1")}
                 className="cursor-pointer text-xs font-semibold py-2 text-ink-primary"
               >
                 <Plus className="w-3.5 h-3.5 mr-2 text-[#E91E63]" />
@@ -414,18 +339,18 @@ export default function ContextSidebar({ business }: ContextSidebarProps) {
 
         {/* ─── OVERVIEW ─── */}
         <nav className="space-y-0.5">
-          <NavLink href={dashboardHref} icon={LayoutDashboard} label="Dashboard" />
+          <NavLink intent={intent} pathname={pathname} href={dashboardHref} icon={LayoutDashboard} label="Dashboard" />
         </nav>
 
         {/* ─── SALES HUB (For OWNER & SALES Employees) ─── */}
         {showSalesHub && (
           <div className="space-y-1">
-            <SectionHeader label="Sales Hub" sectionKey="sales" />
+            <SectionHeader expandedSections={expandedSections} toggleSection={toggleSection} label="Sales Hub" sectionKey="sales" />
             {expandedSections.sales && (
               <div className="space-y-0.5 animate-in fade-in slide-in-from-top-1 duration-150">
-                <NavLink href="/dashboard/sales" icon={Briefcase} label="Leads & Pipeline" />
-                <NavLink href="/clients" icon={Users} label="Clients & Accounts" badge={stats.allClients || undefined} />
-                <NavLink href="/tasks" icon={Target} label="Sales Tasks" />
+                <NavLink intent={intent} pathname={pathname} href="/dashboard/sales" icon={Briefcase} label="Leads & Pipeline" />
+                <NavLink intent={intent} pathname={pathname} href="/clients" icon={Users} label="Clients & Accounts" badge={stats.allClients || undefined} />
+                <NavLink intent={intent} pathname={pathname} href="/tasks" icon={Target} label="Sales Tasks" />
               </div>
             )}
           </div>
@@ -434,13 +359,13 @@ export default function ContextSidebar({ business }: ContextSidebarProps) {
         {/* ─── MARKETING HUB (For OWNER & MARKETING Employees) ─── */}
         {showMarketingHub && (
           <div className="space-y-1">
-            <SectionHeader label="Marketing Hub" sectionKey="marketing" />
+            <SectionHeader expandedSections={expandedSections} toggleSection={toggleSection} label="Marketing Hub" sectionKey="marketing" />
             {expandedSections.marketing && (
               <div className="space-y-0.5 animate-in fade-in slide-in-from-top-1 duration-150">
-                <NavLink href="/dashboard/marketing" icon={Megaphone} label="Campaigns & Alerts" />
-                <NavLink href="/dashboard/marketing?tab=coupons" icon={Ticket} label="Coupons & Promos" />
-                <NavLink href="/clients" icon={Users} label="Audience Contacts" badge={stats.allClients || undefined} />
-                <NavLink href="/tasks" icon={Target} label="Marketing Tasks" />
+                <NavLink intent={intent} pathname={pathname} href="/dashboard/marketing" icon={Megaphone} label="Campaigns & Alerts" />
+                <NavLink intent={intent} pathname={pathname} href="/dashboard/marketing?tab=coupons" icon={Ticket} label="Coupons & Promos" />
+                <NavLink intent={intent} pathname={pathname} href="/clients" icon={Users} label="Audience Contacts" badge={stats.allClients || undefined} />
+                <NavLink intent={intent} pathname={pathname} href="/tasks" icon={Target} label="Marketing Tasks" />
               </div>
             )}
           </div>
@@ -449,15 +374,15 @@ export default function ContextSidebar({ business }: ContextSidebarProps) {
         {/* ─── FINANCE HUB (For OWNER & FINANCE Employees) ─── */}
         {showFinanceHub && (
           <div className="space-y-1">
-            <SectionHeader label="Finance Hub" sectionKey="finance" />
+            <SectionHeader expandedSections={expandedSections} toggleSection={toggleSection} label="Finance Hub" sectionKey="finance" />
             {expandedSections.finance && (
               <div className="space-y-0.5 animate-in fade-in slide-in-from-top-1 duration-150">
-                <NavLink href="/invoices" icon={FileText} label="Invoices" badge={stats.allInvoices || undefined} />
+                <NavLink intent={intent} pathname={pathname} href="/invoices" icon={FileText} label="Invoices" badge={stats.allInvoices || undefined} />
                 {isTabActive("/invoices") && (
                   <div className="ml-7 pl-3 border-l border-[#EEE9E4] mt-1 mb-1 space-y-0.5">
-                    <SubLink href="/invoices?status=draft" label="Drafts" badge={stats.draftInvoices || undefined} />
-                    <SubLink href="/invoices?status=sent" label="Sent" badge={stats.sentInvoices || undefined} />
-                    <SubLink
+                    <SubLink intent={intent} pathname={pathname} href="/invoices?status=draft" label="Drafts" badge={stats.draftInvoices || undefined} />
+                    <SubLink intent={intent} pathname={pathname} href="/invoices?status=sent" label="Sent" badge={stats.sentInvoices || undefined} />
+                    <SubLink intent={intent} pathname={pathname}
                       href="/invoices?status=overdue"
                       label="Overdue"
                       badge={stats.overdueInvoices || undefined}
@@ -465,10 +390,10 @@ export default function ContextSidebar({ business }: ContextSidebarProps) {
                     />
                   </div>
                 )}
-                <NavLink href="/expenses" icon={Wallet} label="Expenses" />
-                <NavLink href="/approvals" icon={CheckSquare} label="Approvals" />
-                <NavLink href="/reminders" icon={Bell} label="Reminders" />
-                <NavLink href="/tasks" icon={Target} label="Tasks" />
+                <NavLink intent={intent} pathname={pathname} href="/expenses" icon={Wallet} label="Expenses" />
+                <NavLink intent={intent} pathname={pathname} href="/approvals" icon={CheckSquare} label="Approvals" />
+                <NavLink intent={intent} pathname={pathname} href="/reminders" icon={Bell} label="Reminders" />
+                <NavLink intent={intent} pathname={pathname} href="/tasks" icon={Target} label="Tasks" />
               </div>
             )}
           </div>
@@ -477,13 +402,13 @@ export default function ContextSidebar({ business }: ContextSidebarProps) {
         {/* ─── WORKSPACE (For OWNER) ─── */}
         {showWorkspaceSection && (
           <div className="space-y-1">
-            <SectionHeader label="Workspace Settings" sectionKey="workspace" />
+            <SectionHeader expandedSections={expandedSections} toggleSection={toggleSection} label="Workspace Settings" sectionKey="workspace" />
             {expandedSections.workspace && (
               <div className="space-y-0.5 animate-in fade-in slide-in-from-top-1 duration-150">
-                <NavLink href="/settings/employees" icon={UserPlus} label="Teammates" />
-                <NavLink href="/settings/departments" icon={Building} label="Departments" />
-                <NavLink href="/settings/roles" icon={Shield} label="Roles & RBAC" />
-                <NavLink href="/settings" icon={Settings} label="Settings" />
+                <NavLink intent={intent} pathname={pathname} href="/settings/employees" icon={UserPlus} label="Teammates" />
+                <NavLink intent={intent} pathname={pathname} href="/settings/departments" icon={Building} label="Departments" />
+                <NavLink intent={intent} pathname={pathname} href="/settings/roles" icon={Shield} label="Roles & RBAC" />
+                <NavLink intent={intent} pathname={pathname} href="/settings" icon={Settings} label="Settings" />
               </div>
             )}
           </div>

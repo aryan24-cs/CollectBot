@@ -1,3 +1,4 @@
+import { apiFailure } from "@/lib/apiFailure"
 import { NextRequest, NextResponse } from "next/server"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
 import { requireBusinessUser } from "@/lib/auth/checkRole"
@@ -14,25 +15,28 @@ export async function GET(
     const { id } = await params
     const supabase = getSupabaseServiceRoleClient()
 
-    // Fetch client details
-    const { data: client, error: clientError } = await supabase
-      .from("clients")
-      .select("*")
-      .eq("id", id)
-      .eq("business_id", business.id)
-      .maybeSingle()
+    // Fetch client details and invoice history in parallel
+    const [
+      { data: client, error: clientError },
+      { data: invoices, error: invoiceError },
+    ] = await Promise.all([
+      supabase
+        .from("clients")
+        .select("*")
+        .eq("id", id)
+        .eq("business_id", business.id)
+        .maybeSingle(),
+      supabase
+        .from("invoices")
+        .select("id, invoice_number, status, total, balance_due, due_date, paid_at, issue_date, created_at")
+        .eq("client_id", id)
+        .eq("business_id", business.id)
+        .order("created_at", { ascending: false }),
+    ])
 
     if (clientError || !client) {
       return NextResponse.json({ error: "Client not found" }, { status: 404 })
     }
-
-    // Fetch invoice history for statistics
-    const { data: invoices, error: invoiceError } = await supabase
-      .from("invoices")
-      .select("id, invoice_number, status, total, balance_due, due_date, paid_at, issue_date, created_at")
-      .eq("client_id", id)
-      .eq("business_id", business.id)
-      .order("created_at", { ascending: false })
 
     if (invoiceError) throw invoiceError
 
@@ -79,8 +83,8 @@ export async function GET(
         avgPaymentDays,
       },
     })
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Something went wrong" }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/clients/[id]")
   }
 }
 
@@ -139,8 +143,8 @@ export async function PUT(
     })
 
     return NextResponse.json(client)
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Something went wrong" }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/clients/[id]")
   }
 }
 
@@ -167,52 +171,11 @@ export async function DELETE(
       return NextResponse.json({ error: "Client not found" }, { status: 404 })
     }
 
-    // 1. Get all invoice IDs for this client
-    const { data: invoices } = await adminDb
-      .from("invoices")
-      .select("id")
-      .eq("client_id", id)
-      .eq("business_id", business.id)
+    const refs = await Promise.all(["payments", "invoices"].map(table =>
+      adminDb.from(table).select("id").eq("client_id", id).limit(1)))
+    if (refs.some(r => r.error)) return NextResponse.json({ error: "Unable to check financial history" }, { status: 503 })
+    if (refs.some(r => r.data?.length)) return NextResponse.json({ error: "Retain this client to preserve financial history." }, { status: 409 })
 
-    const invoiceIds = (invoices || []).map((inv: any) => inv.id)
-
-    if (invoiceIds.length > 0) {
-      // 2. Delete invoice_items for all invoices
-      await adminDb
-        .from("invoice_items")
-        .delete()
-        .in("invoice_id", invoiceIds)
-
-      // 3. Delete payments for all invoices
-      await adminDb
-        .from("payments")
-        .delete()
-        .in("invoice_id", invoiceIds)
-
-      // 4. Delete reminder_logs for all invoices
-      await adminDb
-        .from("reminder_logs")
-        .delete()
-        .in("invoice_id", invoiceIds)
-
-      // 5. Delete recurring_schedules linked to this client
-      try {
-        await adminDb
-          .from("recurring_schedules")
-          .delete()
-          .eq("client_id", id)
-      } catch (_) {
-        // Table may not exist, safe to skip
-      }
-
-      // 6. Delete all invoices for this client
-      await adminDb
-        .from("invoices")
-        .delete()
-        .eq("client_id", id)
-    }
-
-    // 7. Delete the client record itself
     const { error: deleteError } = await adminDb
       .from("clients")
       .delete()
@@ -225,13 +188,12 @@ export async function DELETE(
     await adminDb.from("activity_logs").insert({
       business_id: business.id,
       type: "client_deleted",
-      description: `Client "${client.name}" and all associated data (${invoiceIds.length} invoices) were permanently erased.`,
-      metadata: { client_id: id, invoices_deleted: invoiceIds.length },
+      description: "Client removed",
+      metadata: { client_id: id },
     })
 
     return NextResponse.json({ success: true })
-  } catch (err: any) {
-    console.error("Client deletion error:", err)
-    return NextResponse.json({ error: err.message || "Something went wrong" }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/clients/[id]")
   }
 }

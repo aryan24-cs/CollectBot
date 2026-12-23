@@ -1,3 +1,4 @@
+import { apiFailure } from "@/lib/apiFailure"
 import { NextRequest, NextResponse } from "next/server"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
 import { requireBusinessUser } from "@/lib/auth/checkRole"
@@ -38,59 +39,21 @@ export async function POST(
     // Status transition rules
     if (status) {
       if (status === "paid") {
-        updates.status = "paid"
-        updates.amount_paid = invoice.total
-        updates.balance_due = 0
-        updates.paid_at = new Date().toISOString()
-
-        // 1. Create a payment record aligned with schema
-        const { error: payError } = await adminDb.from("payments").insert({
-          invoice_id: id,
-          business_id: business.id,
-          client_id: invoice.client_id || null,
-          amount: Number(invoice.balance_due || invoice.total),
-          payment_date: new Date().toISOString().slice(0, 10),
-          payment_mode: "other",
-          notes: "Marked as paid manually via status update",
+        const { data, error } = await adminDb.rpc("cb_record_payment", {
+          p_business: business.id, p_invoice: id, p_amount: invoice.balance_due,
+          p_date: new Date().toISOString().slice(0,10), p_mode: "other",
+          p_notes: "Marked as paid manually", p_provider: null, p_order: null,
         })
-
-        if (payError) console.error("Payment insert error during status update:", payError)
-
-        // 2. Update client's total_paid
-        if (invoice.client_id) {
-          const { data: client } = await adminDb
-            .from("clients")
-            .select("total_paid")
-            .eq("id", invoice.client_id)
-            .maybeSingle()
-          if (client) {
-            const currentPaid = Number(client.total_paid) || 0
-            await adminDb
-              .from("clients")
-              .update({ total_paid: currentPaid + Number(invoice.balance_due || invoice.total) })
-              .eq("id", invoice.client_id)
-          }
-        }
+        if (error || !data) return NextResponse.json({ error: "Could not settle this invoice." }, { status: 409 })
+        return NextResponse.json({ success: true, invoice: data.invoice })
       } else if (status === "cancelled") {
-        updates.status = "cancelled"
-        updates.reminder_paused = true
-
-        // Subtract from client's total_invoiced since it's cancelled
-        if (invoice.client_id) {
-          const { data: client } = await adminDb
-            .from("clients")
-            .select("total_invoiced")
-            .eq("id", invoice.client_id)
-            .maybeSingle()
-          if (client) {
-            const currentTotal = Number(client.total_invoiced) || 0
-            await adminDb
-              .from("clients")
-              .update({ total_invoiced: Math.max(0, currentTotal - invoice.total) })
-              .eq("id", invoice.client_id)
-          }
-        }
+        const { data, error } = await adminDb.rpc("cb_retire_invoice", {
+          p_business: business.id, p_invoice: id, p_delete: false,
+        })
+        if (error || !data) return NextResponse.json({ error: "Cannot cancel this invoice" }, { status: 409 })
+        return NextResponse.json({ success: true, invoice: data })
       } else {
+        if (!["sent", "viewed", "overdue", "draft"].includes(status) || ["paid","cancelled","partial"].includes(invoice.status)) return NextResponse.json({ error: "Invalid status change" }, { status: 400 })
         updates.status = status
       }
     }
@@ -99,6 +62,8 @@ export async function POST(
     const { data: updatedInvoice, error: updateError } = await adminDb
       .from("invoices")
       .update(updates)
+      .eq("business_id", business.id)
+      .eq("status", invoice.status)
       .eq("id", id)
       .select()
       .single()
@@ -114,8 +79,7 @@ export async function POST(
     })
 
     return NextResponse.json({ success: true, invoice: updatedInvoice })
-  } catch (err: any) {
-    console.error("POST /api/invoices/[id]/status error:", err)
-    return NextResponse.json({ error: err.message || "Something went wrong" }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/invoices/[id]/status")
   }
 }

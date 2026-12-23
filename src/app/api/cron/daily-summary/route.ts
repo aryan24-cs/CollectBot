@@ -1,3 +1,4 @@
+import { apiFailure } from "@/lib/apiFailure"
 import { NextRequest, NextResponse } from "next/server"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
 import { transporter } from "@/lib/email/client"
@@ -6,7 +7,7 @@ export async function GET(request: NextRequest) {
   try {
     // 1. Authorize Cron trigger using Header
     const authHeader = request.headers.get("authorization")
-    if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+    if (!process.env.CRON_SECRET || authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
       console.warn("Unauthorized attempt to trigger daily summary cron endpoint.")
       return new Response("Unauthorized", { status: 401 })
     }
@@ -18,7 +19,7 @@ export async function GET(request: NextRequest) {
       .from("businesses")
       .select(`
         *,
-        notification_settings(*)
+        reminder_settings(*)
       `)
 
     if (bizError) throw bizError
@@ -32,7 +33,7 @@ export async function GET(request: NextRequest) {
     const results = []
 
     for (const business of businesses) {
-      const rawSettings = business.notification_settings
+      const rawSettings = business.reminder_settings
       const settings = Array.isArray(rawSettings) ? rawSettings[0] : rawSettings
 
       // Only process daily summaries if enabled by the business owner
@@ -50,9 +51,7 @@ export async function GET(request: NextRequest) {
         .from("payments")
         .select("amount")
         .eq("business_id", business.id)
-        .eq("status", "success")
-        .gte("created_at", `${todayISTString}T00:00:00.000Z`)
-        .lte("created_at", `${todayISTString}T23:59:59.999Z`)
+        .eq("payment_date", todayISTString)
 
       const collectedToday = (payments || []).reduce((sum: number, p: any) => sum + Number(p.amount), 0)
       const paymentCount = payments?.length || 0
@@ -86,7 +85,7 @@ const FROM_EMAIL = process.env.SMTP_FROM_EMAIL || process.env.SMTP_USER || "Coll
         <div style="font-family: sans-serif; padding: 20px; line-height: 1.5; color: #1e293b;">
           <h2 style="color: #6366f1; margin-top: 0; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px;">📊 Daily Collection Summary</h2>
           <p>Hello,</p>
-          <p>Here is the automated daily operations and collection report for <strong>${business.name}</strong> on <strong>${todayISTString}</strong>.</p>
+          <p>Here is the automated daily operations and collection report for <strong>${business.name.replaceAll("&", "&amp;").replaceAll("<", "&lt;")}</strong> on <strong>${todayISTString}</strong>.</p>
           
           <div style="margin: 20px 0; background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 15px;">
             <table style="width: 100%; border-collapse: collapse;">
@@ -97,7 +96,7 @@ const FROM_EMAIL = process.env.SMTP_FROM_EMAIL || process.env.SMTP_USER || "Coll
                 </td>
               </tr>
               <tr style="border-bottom: 1px solid #cbd5e1;">
-                <td style="padding: 10px 0; font-weight: 600; color: #475569;">New Overdues Today</td>
+                <td style="padding: 10px 0; font-weight: 600; color: #475569;">Unpaid and due today</td>
                 <td style="padding: 10px 0; text-align: right; font-weight: 800; color: #ef4444;">
                   ${newOverdueCount} Invoices
                 </td>
@@ -143,8 +142,7 @@ const FROM_EMAIL = process.env.SMTP_FROM_EMAIL || process.env.SMTP_USER || "Coll
       details: results,
       timestamp: new Date().toISOString(),
     })
-  } catch (error: any) {
-    console.error("Cron daily summary execution failed:", error)
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 })
+  } catch (error) {
+    return apiFailure(error, "/api/cron/daily-summary")
   }
 }

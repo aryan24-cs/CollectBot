@@ -123,11 +123,7 @@
 </head>
 <body>
   <div class="card">
-    <div class="icon-wrapper">
-      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 7.5h.008v.008H12v-.008Z" />
-      </svg>
-    </div>
+    <img width="72" height="72" src="./icon.ico.png" alt="CollectBot">
     <div class="badge">Connection Interrupted</div>
     <h1>Unable to Connect to CollectBot</h1>
     <p>Please check your internet connection or network settings. CollectBot will automatically attempt to reconnect once connectivity is restored.</p>
@@ -157,7 +153,7 @@
 
       // Ask Electron to reload the target page or reload window location
       if (window.collectbotAPI && typeof window.collectbotAPI.reloadApp === "function") {
-        window.collectbotAPI.reloadApp();
+        window.collectbotAPI.reloadApp().catch(() => { retryBtn.disabled = false; statusText.textContent = "Unable to reconnect. Try again."; });
       } else {
         window.location.reload();
       }

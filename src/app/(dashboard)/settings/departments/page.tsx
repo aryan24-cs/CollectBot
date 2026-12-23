@@ -1,5 +1,7 @@
 "use client"
 
+import { useWorkspaceQuery, useWorkspaceWrite, ReadFailure } from "@/components/layout/WorkspaceData"
+
 import * as React from "react"
 import { 
   Building, 
@@ -28,8 +30,10 @@ interface Department {
 
 export default function DepartmentsSettingsPage() {
   // Data States
-  const [departments, setDepartments] = React.useState<Department[]>([])
-  const [isLoading, setIsLoading] = React.useState(true)
+  const result = useWorkspaceQuery<Department[]>("/api/departments")
+  const departments = result.data ?? []
+  const write = useWorkspaceWrite()
+  const isLoading = result.isPending
   const [isSubmitting, setIsSubmitting] = React.useState(false)
 
   // Creation State
@@ -44,23 +48,6 @@ export default function DepartmentsSettingsPage() {
   const [mergingDept, setMergingDept] = React.useState<Department | null>(null)
   const [targetDeptId, setTargetDeptId] = React.useState("")
 
-  const loadData = async () => {
-    try {
-      setIsLoading(true)
-      const res = await fetch("/api/departments")
-      if (!res.ok) throw new Error("Failed to load departments roster.")
-      const data = await res.json()
-      setDepartments(data || [])
-    } catch (err: any) {
-      toast.error(err.message || "Failed to load departments.")
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  React.useEffect(() => {
-    loadData()
-  }, [])
 
   const handleCreateDepartment = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -71,7 +58,7 @@ export default function DepartmentsSettingsPage() {
 
     setIsSubmitting(true)
     try {
-      const res = await fetch("/api/departments", {
+      const res = await write("/api/departments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, description })
@@ -83,7 +70,6 @@ export default function DepartmentsSettingsPage() {
       toast.success(`Department "${name}" successfully registered.`)
       setName("")
       setDescription("")
-      loadData()
     } catch (err: any) {
       toast.error(err.message)
     } finally {
@@ -97,7 +83,7 @@ export default function DepartmentsSettingsPage() {
 
     setIsSubmitting(true)
     try {
-      const res = await fetch(`/api/departments/${editingDept.id}`, {
+      const res = await write(`/api/departments/${editingDept.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: editName, description: editDescription })
@@ -106,7 +92,6 @@ export default function DepartmentsSettingsPage() {
       if (!res.ok) throw new Error("Failed to edit department.")
       toast.success("Department details updated.")
       setEditingDept(null)
-      loadData()
     } catch (err: any) {
       toast.error(err.message)
     } finally {
@@ -118,7 +103,7 @@ export default function DepartmentsSettingsPage() {
     const nextStatus = dept.status === "archived" ? "active" : "archived"
 
     try {
-      const res = await fetch(`/api/departments/${dept.id}`, {
+      const res = await write(`/api/departments/${dept.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: nextStatus })
@@ -126,7 +111,6 @@ export default function DepartmentsSettingsPage() {
 
       if (!res.ok) throw new Error("Failed to toggle archive status.")
       toast.success(`Department is now ${nextStatus === "archived" ? "archived" : "restored"}.`)
-      loadData()
     } catch (err: any) {
       toast.error(err.message)
     }
@@ -138,13 +122,12 @@ export default function DepartmentsSettingsPage() {
     }
 
     try {
-      const res = await fetch(`/api/departments/${dept.id}`, {
+      const res = await write(`/api/departments/${dept.id}`, {
         method: "DELETE"
       })
 
       if (!res.ok) throw new Error("Failed to delete department.")
       toast.success("Department permanently deleted.")
-      loadData()
     } catch (err: any) {
       toast.error(err.message)
     }
@@ -159,7 +142,7 @@ export default function DepartmentsSettingsPage() {
 
     setIsSubmitting(true)
     try {
-      const res = await fetch(`/api/departments/${mergingDept.id}`, {
+      const res = await write(`/api/departments/${mergingDept.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "merge", target_department_id: targetDeptId })
@@ -171,7 +154,6 @@ export default function DepartmentsSettingsPage() {
       toast.success(`Successfully merged ${mergingDept.name} into target.`)
       setMergingDept(null)
       setTargetDeptId("")
-      loadData()
     } catch (err: any) {
       toast.error(err.message)
     } finally {
@@ -187,6 +169,8 @@ export default function DepartmentsSettingsPage() {
 
   const activeDepts = departments.filter(d => d.status === "active")
   const archivedDepts = departments.filter(d => d.status === "archived")
+
+  if (result.isLoadingError) return <ReadFailure retry={result.refetch} />
 
   return (
     <div className="space-y-6 select-none max-w-5xl mx-auto pb-12">

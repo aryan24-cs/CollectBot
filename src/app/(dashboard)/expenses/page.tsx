@@ -1,5 +1,7 @@
 "use client"
 
+import { Snapshot, useWorkspaceQuery, useWorkspaceWrite, ReadFailure, useWorkspace } from "@/components/layout/WorkspaceData"
+
 import * as React from "react"
 import { 
   Briefcase, 
@@ -31,13 +33,22 @@ interface Expense {
 }
 
 export default function ExpensesPage() {
-  const [expenses, setExpenses] = React.useState<Expense[]>([])
-  const [isLoading, setIsLoading] = React.useState(true)
+  const result = useWorkspaceQuery<Expense[]>("/api/expenses")
+  const expenseData = result.data
+  const expenses = expenseData ?? []
+  const isOwner = useWorkspace().role === "OWNER"
+  const write = useWorkspaceWrite()
+  const isLoading = result.isPending
   const [isSubmitting, setIsSubmitting] = React.useState(false)
 
   // Stats states
-  const [totalApproved, setTotalApproved] = React.useState(0)
-  const [totalPending, setTotalPending] = React.useState(0)
+  const { totalApproved, totalPending } = React.useMemo(() => {
+    const list = expenseData ?? []
+    return {
+      totalApproved: list.filter(e => e.status === "approved").reduce((sum,e) => sum + Number(e.amount),0),
+      totalPending: list.filter(e => e.status === "pending").reduce((sum,e) => sum + Number(e.amount),0),
+    }
+  }, [expenseData])
 
   // Creation form states
   const [category, setCategory] = React.useState("")
@@ -45,43 +56,7 @@ export default function ExpensesPage() {
   const [date, setDate] = React.useState(new Date().toISOString().split("T")[0])
   const [description, setDescription] = React.useState("")
 
-  const [isOwner, setIsOwner] = React.useState(true)
 
-  const loadData = async () => {
-    try {
-      setIsLoading(true)
-      const res = await fetch("/api/expenses")
-      if (!res.ok) throw new Error("Failed to load expenses list.")
-      const data = await res.json()
-      setExpenses(data || [])
-
-      // Calculate totals
-      const approved = (data || [])
-        .filter((e: Expense) => e.status === "approved")
-        .reduce((sum: number, e: Expense) => sum + Number(e.amount), 0)
-      const pending = (data || [])
-        .filter((e: Expense) => e.status === "pending")
-        .reduce((sum: number, e: Expense) => sum + Number(e.amount), 0)
-
-      setTotalApproved(approved)
-      setTotalPending(pending)
-
-      // Fetch business profile to check if user is owner
-      const profileRes = await fetch("/api/settings/business")
-      if (profileRes.ok) {
-        const pData = await profileRes.json()
-        setIsOwner(pData.isOwner !== false)
-      }
-    } catch (err: any) {
-      toast.error(err.message || "Failed to load expenses.")
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  React.useEffect(() => {
-    loadData()
-  }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -92,7 +67,7 @@ export default function ExpensesPage() {
 
     setIsSubmitting(true)
     try {
-      const res = await fetch("/api/expenses", {
+      const res = await write("/api/expenses", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ category, amount, date, description })
@@ -111,7 +86,6 @@ export default function ExpensesPage() {
       setCategory("")
       setAmount("")
       setDescription("")
-      loadData()
     } catch (err: any) {
       toast.error(err.message)
     } finally {
@@ -119,11 +93,14 @@ export default function ExpensesPage() {
     }
   }
 
+  if (result.isLoadingError) return <ReadFailure retry={result.refetch} />
+
   return (
     <div className="space-y-6 select-none max-w-5xl mx-auto pb-12">
       {/* Header section */}
       <div className="border-b border-surface-border/50 pb-5">
         <h1 className="text-3xl font-extrabold tracking-tight text-ink-black leading-tight">Expense Ledger</h1>
+        <Snapshot at={result.dataUpdatedAt} updating={result.isRefetching} />
         <p className="text-ink-secondary text-sm mt-1">Log operations expenses, travel checks, inventory logs, and sync approvals status.</p>
       </div>
 

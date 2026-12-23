@@ -1,5 +1,7 @@
 "use client"
 
+import { useWorkspaceWrite } from "@/components/layout/WorkspaceData"
+
 import * as React from "react"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
@@ -42,6 +44,7 @@ interface InvoiceDetailsData extends Invoice {
 }
 
 export default function InvoiceDetailsPage() {
+  const write = useWorkspaceWrite()
   const router = useRouter()
   const params = useParams()
   const invoiceId = params.id as string
@@ -148,7 +151,7 @@ export default function InvoiceDetailsPage() {
   const updateStatus = async (status: string) => {
     setIsProcessing(true)
     try {
-      const res = await fetch(`/api/invoices/${invoiceId}/status`, {
+      const res = await write(`/api/invoices/${invoiceId}/status`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status }),
@@ -170,7 +173,7 @@ export default function InvoiceDetailsPage() {
     if (!invoice) return
     setIsProcessing(true)
     try {
-      const res = await fetch(`/api/invoices/${invoiceId}/status`, {
+      const res = await write(`/api/invoices/${invoiceId}/status`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ reminder_paused: !invoice.reminder_paused }),
@@ -191,7 +194,7 @@ export default function InvoiceDetailsPage() {
   const handleCancelInvoice = async () => {
     setIsProcessing(true)
     try {
-      const res = await fetch(`/api/invoices/${invoiceId}/cancel`, {
+      const res = await write(`/api/invoices/${invoiceId}/cancel`, {
         method: "POST",
       })
       const data = await res.json()
@@ -210,7 +213,7 @@ export default function InvoiceDetailsPage() {
   const handleDeleteInvoice = async () => {
     setIsProcessing(true)
     try {
-      const res = await fetch(`/api/invoices/${invoiceId}`, {
+      const res = await write(`/api/invoices/${invoiceId}`, {
         method: "DELETE",
       })
       const data = await res.json()
@@ -218,7 +221,6 @@ export default function InvoiceDetailsPage() {
 
       toast.success("Invoice deleted successfully.")
       router.push("/invoices")
-      router.refresh()
     } catch (err: any) {
       toast.error(err.message || "Could not delete invoice.")
     } finally {
@@ -230,7 +232,7 @@ export default function InvoiceDetailsPage() {
     e.preventDefault()
     setIsProcessing(true)
     try {
-      const res = await fetch(`/api/invoices/${invoiceId}/mark-paid`, {
+      const res = await write(`/api/invoices/${invoiceId}/mark-paid`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -264,7 +266,7 @@ export default function InvoiceDetailsPage() {
     setIsProcessing(true)
     const toastId = toast.loading("Sending reminder...")
     try {
-      const res = await fetch(`/api/invoices/${invoiceId}/remind`, {
+      const res = await write(`/api/invoices/${invoiceId}/remind`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ channel: remindChannel }),
@@ -287,7 +289,7 @@ export default function InvoiceDetailsPage() {
   const triggerPdfGeneration = async () => {
     toast.loading("Generating print document...")
     try {
-      const res = await fetch(`/api/invoices/${invoiceId}/pdf`, { method: "POST" })
+      const res = await write(`/api/invoices/${invoiceId}/pdf`, { method: "POST" })
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || "Could not render PDF")
       toast.dismiss()
@@ -314,7 +316,7 @@ export default function InvoiceDetailsPage() {
         <AlertCircle className="w-12 h-12 text-rose-505 mx-auto mb-4" />
         <h2 className="text-xl font-bold text-white mb-2">Invoice Not Found</h2>
         <p className="text-slate-400 text-sm mb-6">This invoice record may have been removed or does not exist.</p>
-        <Link href="/invoices" className={buttonVariants({ variant: "default" })}>
+        <Link prefetch={false} href="/invoices" className={buttonVariants({ variant: "default" })}>
           Back to Invoices
         </Link>
       </div>
@@ -326,7 +328,7 @@ export default function InvoiceDetailsPage() {
       {/* Top Header bar with status badge */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-800/80 pb-5">
         <div>
-          <Link
+          <Link prefetch={false}
             href="/invoices"
             className={cn(
               buttonVariants({ variant: "ghost" }),
@@ -350,7 +352,7 @@ export default function InvoiceDetailsPage() {
           {/* DRAFT BUTTONS */}
           {invoice.status === "draft" && (
             <>
-              <Link
+              <Link prefetch={false}
                 href={`/invoices/new?editId=${invoice.id}`}
                 className={cn(buttonVariants({ variant: "outline" }), "border-slate-800 text-slate-300 hover:bg-slate-800 hover:text-white text-xs")}
               >
@@ -550,7 +552,7 @@ export default function InvoiceDetailsPage() {
                 </div>
                 <div>
                   <span className="text-[8px] font-extrabold uppercase tracking-wider text-slate-400 block mb-1">NOTES</span>
-                  <p className="text-slate-500 italic">"{invoice.notes}"</p>
+                  <p className="text-slate-500 italic">&quot;{invoice.notes}&quot;</p>
                 </div>
               </div>
             </div>
@@ -832,22 +834,22 @@ export default function InvoiceDetailsPage() {
                 <div className="space-y-2">
                   <div className="text-[11px] text-slate-350 leading-relaxed bg-slate-900/40 p-2 rounded border border-slate-800/30">
                     <span className="text-emerald-500 font-bold block text-[9px] mb-0.5">WhatsApp Template Preview</span>
-                    "Hi {invoice?.client?.name}, your payment of {invoice ? formatCurrency(Number(invoice.total)) : ""} to {invoice?.business?.name} is overdue. Please pay immediately."
+                    &quot;Hi {invoice?.client?.name}, your payment of {invoice ? formatCurrency(Number(invoice.total)) : ""} to {invoice?.business?.name} is overdue. Please pay immediately.&quot;
                   </div>
                   <div className="text-[11px] text-slate-350 leading-relaxed bg-slate-900/40 p-2 rounded border border-slate-800/30">
                     <span className="text-sky-500 font-bold block text-[9px] mb-0.5">Email Subject Preview</span>
-                    "URGENT: Invoice {invoice?.invoice_number} requires immediate payment"
+                    &quot;URGENT: Invoice {invoice?.invoice_number} requires immediate payment&quot;
                   </div>
                 </div>
               ) : (
                 <div className="space-y-2">
                   <div className="text-[11px] text-slate-350 leading-relaxed bg-slate-900/40 p-2 rounded border border-slate-800/30">
                     <span className="text-emerald-500 font-bold block text-[9px] mb-0.5">WhatsApp Template Preview</span>
-                    "Hi {invoice?.client?.name}, friendly reminder that your payment of {invoice ? formatCurrency(Number(invoice.total)) : ""} to {invoice?.business?.name} is due on {invoice ? formatDate(invoice.due_date) : ""}."
+                    &quot;Hi {invoice?.client?.name}, friendly reminder that your payment of {invoice ? formatCurrency(Number(invoice.total)) : ""} to {invoice?.business?.name} is due on {invoice ? formatDate(invoice.due_date) : ""}.&quot;
                   </div>
                   <div className="text-[11px] text-slate-350 leading-relaxed bg-slate-900/40 p-2 rounded border border-slate-800/30">
                     <span className="text-sky-500 font-bold block text-[9px] mb-0.5">Email Subject Preview</span>
-                    "Friendly reminder: Invoice {invoice?.invoice_number} due {invoice ? formatDate(invoice.due_date) : ""}"
+                    &quot;Friendly reminder: Invoice {invoice?.invoice_number} due {invoice ? formatDate(invoice.due_date) : ""}&quot;
                   </div>
                 </div>
               )}

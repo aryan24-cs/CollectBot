@@ -1,3 +1,4 @@
+import { apiFailure } from "@/lib/apiFailure"
 import { NextRequest, NextResponse } from "next/server"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
 import { requireBusinessUser } from "@/lib/auth/checkRole"
@@ -31,8 +32,8 @@ export async function GET(request: NextRequest) {
     }
 
     return NextResponse.json({ branding: branding || defaultBranding })
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Failed to load branding" }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/settings/branding", "Failed to load branding")
   }
 }
 
@@ -98,7 +99,7 @@ export async function PUT(request: NextRequest) {
     })
 
     return NextResponse.json({ success: true, branding })
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Failed to update branding settings" }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/settings/branding", "Failed to update branding settings")
   }
 }

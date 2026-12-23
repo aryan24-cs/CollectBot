@@ -1,3 +1,6 @@
+import { apiFailure } from "@/lib/apiFailure"
+import { validEmployeeLinks } from "@/lib/auth/employeeLinks"
+import { transporter } from "@/lib/email/client"
 import { NextRequest, NextResponse } from "next/server"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
 import { requireBusinessUser } from "@/lib/auth/checkRole"
@@ -31,13 +34,16 @@ export async function PUT(
       profile_picture_url,
       new_password
     } = body
+    if (!await validEmployeeLinks(business.id, department_id, custom_role_id, branch_id)) {
+      return NextResponse.json({ error: "Choose a department, role and branch in this workspace." }, { status: 400 })
+    }
 
     const adminDb = getSupabaseServiceRoleClient()
 
     // Verify employee belongs to this business
     const { data: employeeCheck } = await adminDb
       .from("employees")
-      .select("id, name, user_id")
+      .select("id, name, email, user_id")
       .eq("id", id)
       .eq("business_id", business.id)
       .maybeSingle()
@@ -46,17 +52,17 @@ export async function PUT(
       return NextResponse.json({ error: "Employee not found in this business" }, { status: 404 })
     }
 
-    // Handle password reset
-    if (new_password && new_password.trim().length >= 6) {
-      if (employeeCheck.user_id) {
-        const { error: resetError } = await adminDb.auth.admin.updateUserById(employeeCheck.user_id, {
-          password: new_password.trim(),
-        })
-        if (resetError) {
-          return NextResponse.json({ error: `Password Reset Failed: ${resetError.message}` }, { status: 400 })
-        }
-      }
+    if (body.send_recovery === true) {
+      const link = new URL("/forgot-password", process.env.NEXT_PUBLIC_APP_URL || "https://collectbot.vercel.app")
+      const result = await transporter.sendMail({
+        from: process.env.SMTP_FROM_EMAIL || process.env.SMTP_USER,
+        to: employeeCheck.email, subject: "CollectBot account recovery",
+        text: "Your workspace owner requested password recovery instructions. To reset your password, open " + link.href + " in your browser. Ignore this message if you do not need to reset your password.",
+      })
+      if (!result.accepted.length) throw new Error("Recovery email was not accepted")
+      return NextResponse.json({ success: true })
     }
+    if (new_password) return NextResponse.json({ error: "Use account recovery to reset a password." }, { status: 403 })
 
     const updates: any = {}
     if (name !== undefined) updates.name = name
@@ -117,8 +123,8 @@ export async function PUT(
     })
 
     return NextResponse.json({ success: true, employee })
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Failed to update employee" }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/employees/[id]", "Failed to update employee")
   }
 }
 
@@ -169,7 +175,7 @@ export async function DELETE(
     })
 
     return NextResponse.json({ success: true, message: "Employee removed from workspace successfully" })
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Failed to delete employee" }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/employees/[id]", "Failed to delete employee")
   }
 }

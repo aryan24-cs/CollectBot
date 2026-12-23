@@ -1,3 +1,4 @@
+import { apiFailure } from "@/lib/apiFailure"
 import { NextRequest, NextResponse } from "next/server"
 import { verifyAdminAccess, logAdminAction } from "../../middleware"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
@@ -29,11 +30,8 @@ export async function GET(
       .eq("plan_name", data.name)
 
     return NextResponse.json({ plan: data, businessCount: count || 0 })
-  } catch (err: any) {
-    return NextResponse.json(
-      { error: err.message || "Failed to load plan" },
-      { status: 500 }
-    )
+  } catch (err) {
+    return apiFailure(err, "/api/admin/plans/[planId]", "Failed to load plan")
   }
 }
 
@@ -41,7 +39,7 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ planId: string }> }
 ) {
-  const { admin, error, status } = await verifyAdminAccess()
+  const { admin, error, status } = await verifyAdminAccess("write")
   if (error) return NextResponse.json({ error }, { status })
 
   try {
@@ -85,11 +83,8 @@ export async function PUT(
     })
 
     return NextResponse.json({ plan: data, businessesAffected: count || 0 })
-  } catch (err: any) {
-    return NextResponse.json(
-      { error: err.message || "Failed to update plan" },
-      { status: 500 }
-    )
+  } catch (err) {
+    return apiFailure(err, "/api/admin/plans/[planId]", "Failed to update plan")
   }
 }
 
@@ -97,7 +92,7 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ planId: string }> }
 ) {
-  const { admin, error, status } = await verifyAdminAccess()
+  const { admin, error, status } = await verifyAdminAccess("write")
   if (error) return NextResponse.json({ error }, { status })
 
   try {
@@ -144,10 +139,7 @@ export async function DELETE(
     })
 
     return NextResponse.json({ message: "Plan deactivated" })
-  } catch (err: any) {
-    return NextResponse.json(
-      { error: err.message || "Failed to delete plan" },
-      { status: 500 }
-    )
+  } catch (err) {
+    return apiFailure(err, "/api/admin/plans/[planId]", "Failed to delete plan")
   }
 }

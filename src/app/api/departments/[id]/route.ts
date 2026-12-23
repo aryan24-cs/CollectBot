@@ -1,3 +1,4 @@
+import { apiFailure } from "@/lib/apiFailure"
 import { NextRequest, NextResponse } from "next/server"
 import getSupabaseServerClient from "@/lib/supabase/server"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
@@ -79,7 +80,8 @@ export async function PUT(
     }
 
     // Standard updates
-    const updates: any = {}
+    const updates: Record<string, string> = {}
+    if (status === "active" || status === "archived") updates.status = status
     if (name !== undefined) updates.name = name
     if (description !== undefined) updates.description = description || null
 
@@ -101,8 +103,8 @@ export async function PUT(
     })
 
     return NextResponse.json({ success: true, department })
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Failed to update department" }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/departments/[id]", "Failed to update department")
   }
 }
 
@@ -152,7 +154,7 @@ export async function DELETE(
     })
 
     return NextResponse.json({ success: true })
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Failed to delete department" }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/departments/[id]", "Failed to delete department")
   }
 }

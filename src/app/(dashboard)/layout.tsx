@@ -1,3 +1,4 @@
+import { WorkspaceData } from "@/components/layout/WorkspaceData"
 import { redirect } from "next/navigation"
 import { cookies } from "next/headers"
 import getSupabaseServerClient from "@/lib/supabase/server"
@@ -27,24 +28,10 @@ export default async function DashboardLayout({
     redirect("/login")
   }
 
-  const adminDb = getSupabaseServiceRoleClient()
-
-  // Check if active admin user -> redirect to admin overview
-  const { data: adminUser } = await adminDb
-    .from("admin_users")
-    .select("id")
-    .eq("user_id", user.id)
-    .eq("is_active", true)
-    .maybeSingle()
-
-  if (adminUser || user.email === "aryan.nda.2163@gmail.com") {
-    // If explicitly accessing tenant dashboard as super admin, allow or let admin route
-  }
-
-  // 1. Resolve all workspaces for this user (both Owned and Employee memberships)
-  const workspaces = await getUserWorkspaces(user.id, user.email || undefined)
-
+  const workspaces = await getUserWorkspaces(user.id)
   if (workspaces.length === 0) {
+    const {data: adminUser} = await getSupabaseServiceRoleClient().from("admin_users")
+      .select("id").eq("user_id", user.id).eq("is_active", true).maybeSingle()
     if (adminUser) {
       redirect("/admin/overview")
     }
@@ -60,14 +47,7 @@ export default async function DashboardLayout({
     activeWorkspace = workspaces.find((w) => w.isOwner) || workspaces[0]
   }
 
-  // 3. Fetch full business record
-  const { data: business } = await adminDb
-    .from("businesses")
-    .select("id, name, logo_url, email, currency")
-    .eq("id", activeWorkspace.businessId)
-    .maybeSingle()
-
-  const safeBusiness = business || {
+  const safeBusiness = {
     id: activeWorkspace.businessId,
     name: activeWorkspace.businessName || "My Workspace",
     logo_url: activeWorkspace.businessLogo || null,
@@ -78,7 +58,27 @@ export default async function DashboardLayout({
   const userEmail = safeBusiness.email || user.email || ""
   const userName = user.user_metadata?.full_name || user.email?.split("@")[0] || "User"
 
+  // Seed sidebar counts directly for verified owners to avoid a redundant cold-load API waterfall
+  const initialQueries: Array<{ url: string; data: unknown }> = []
+  if (activeWorkspace.role === "OWNER") {
+    try {
+      const { data: sidebarCounts, error: sidebarErr } = await getSupabaseServiceRoleClient().rpc("cb_sidebar_counts", {
+        p_business: activeWorkspace.businessId,
+        p_finance: true,
+        p_today: new Date().toISOString().slice(0, 10),
+      })
+      if (!sidebarErr && sidebarCounts) {
+        initialQueries.push({ url: "/api/stats/sidebar", data: sidebarCounts })
+      }
+    } catch {
+      // Non-blocking: client will fetch /api/stats/sidebar if server seed fails
+    }
+  }
+
   return (
+    <WorkspaceData key={[user.id, activeWorkspace.businessId, activeWorkspace.role].join(":")}
+      identity={{userId:user.id, businessId:activeWorkspace.businessId, role:activeWorkspace.role, workspaces}}
+      initialQueries={initialQueries}>
     <DashboardLayoutClient
       business={safeBusiness}
       userEmail={userEmail}
@@ -86,5 +86,6 @@ export default async function DashboardLayout({
     >
       {children}
     </DashboardLayoutClient>
+    </WorkspaceData>
   )
 }

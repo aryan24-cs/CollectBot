@@ -1,3 +1,4 @@
+import { apiFailure } from "@/lib/apiFailure"
 import { NextRequest, NextResponse } from "next/server"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
 import { requireBusinessUser } from "@/lib/auth/checkRole"
@@ -16,8 +17,8 @@ export async function GET(request: NextRequest) {
     if (fetchError) throw fetchError
 
     return NextResponse.json({ gateways: gateways || [] })
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Failed to load payment gateways" }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/settings/gateways", "Failed to load payment gateways")
   }
 }
 
@@ -66,7 +67,7 @@ export async function POST(request: NextRequest) {
     })
 
     return NextResponse.json({ success: true, gateway }, { status: 200 })
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Failed to save payment gateway credentials." }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/settings/gateways", "Failed to save payment gateway credentials.")
   }
 }

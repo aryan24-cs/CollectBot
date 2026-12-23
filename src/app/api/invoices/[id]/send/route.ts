@@ -3,218 +3,75 @@ import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
 import { requireBusinessUser } from "@/lib/auth/checkRole"
 import { createPaymentLink } from "@/lib/razorpay/createPaymentLink"
 import { renderToBuffer } from "@react-pdf/renderer"
-import React from "react"
 import InvoiceDocument from "@/lib/pdf/InvoiceDocument"
-import { sendInvoiceNotification } from "@/lib/whatsapp/templates"
 import { sendInvoiceEmail } from "@/lib/email/send"
 
-export const dynamic = "force-dynamic"
-
-export async function POST(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const { error: authError, business } = await requireBusinessUser(request)
-  if (authError) return authError
-
-  try {
-    const { id } = await params
-    const adminDb = getSupabaseServiceRoleClient()
-
-    // Fetch the invoice with client, items, and business details
-    const { data: invoice, error: invoiceError } = await adminDb
-      .from("invoices")
-      .select(`
-        *,
-        client:clients(*),
-        items:invoice_items(*),
-        business:businesses(*)
-      `)
-      .eq("id", id)
-      .eq("business_id", business.id)
-      .maybeSingle()
-
-    if (invoiceError || !invoice) {
-      return NextResponse.json({ error: "Invoice not found" }, { status: 404 })
-    }
-
-    // Check status: only allow draft or allow resending (sent, viewed, overdue, partial)
-    if (invoice.status === "paid" || invoice.status === "cancelled") {
-      return NextResponse.json(
-        { error: `Cannot send an invoice that is already ${invoice.status}` },
-        { status: 400 }
-      )
-    }
-
-    // Create the Razorpay payment link
-    const paymentDetails = {
-      invoiceId: invoice.id,
-      invoiceNumber: invoice.invoice_number,
-      amount: Number(invoice.total),
-      clientName: invoice.client.name,
-      clientEmail: invoice.client.email,
-      clientPhone: invoice.client.phone,
-      businessName: invoice.business.name,
-      businessId: invoice.business.id,
-      dueDate: invoice.due_date,
-    }
-
-    let paymentLinkData
-    try {
-      paymentLinkData = await createPaymentLink(paymentDetails)
-    } catch (payError: any) {
-      return NextResponse.json(
-        { error: `Razorpay connection failed: ${payError.message}` },
-        { status: 502 }
-      )
-    }
-
-    const { url, id: paymentLinkId } = paymentLinkData
-
-    // Update the invoice status and details
-    const { error: updateError } = await adminDb
-      .from("invoices")
-      .update({
-        payment_link: url,
-        payment_link_id: paymentLinkId,
-        status: "sent",
-        sent_at: new Date().toISOString(),
-      })
-      .eq("id", id)
-
-    if (updateError) throw updateError
-
-    // Re-fetch invoice with updated values for PDF generation if needed
-    invoice.payment_link = url
-    invoice.payment_link_id = paymentLinkId
-    invoice.status = "sent"
-
-    // Generate and upload PDF if not already generated
-    if (!invoice.pdf_url) {
-      try {
-        const pdfBuffer = await renderToBuffer(
-          React.createElement(InvoiceDocument, {
-            invoice,
-            client: invoice.client,
-            items: invoice.items,
-            business: invoice.business,
-          }) as any
-        )
-
-        const fileName = `invoices/${invoice.business.id}/${invoice.id}.pdf`
-        const { error: uploadError } = await adminDb.storage
-          .from("invoices")
-          .upload(fileName, pdfBuffer, {
-            contentType: "application/pdf",
-            upsert: true,
-          })
-
-        if (uploadError) {
-          console.error("Storage upload failed during Send:", uploadError.message)
-        } else {
-          const { data: { publicUrl } } = adminDb.storage
-            .from("invoices")
-            .getPublicUrl(fileName)
-          
-          await adminDb
-            .from("invoices")
-            .update({ pdf_url: publicUrl })
-            .eq("id", id)
-
-          invoice.pdf_url = publicUrl
-        }
-      } catch (pdfErr) {
-        console.error("PDF generation failed during Send:", pdfErr)
-      }
-    }
-
-    const channelWhatsapp = false
-    const channelEmail = true
-    const sentVia: string[] = []
-
-    const formattedAmount = `₹${Number(invoice.total).toLocaleString("en-IN")}`
-
-    // 1. Send WhatsApp if enabled
-    if (channelWhatsapp && invoice.client.phone) {
-      try {
-        const waResult = await sendInvoiceNotification({
-          phone: invoice.client.phone,
-          clientName: invoice.client.name,
-          invoiceNumber: invoice.invoice_number,
-          businessName: invoice.business.name,
-          amount: formattedAmount,
-          dueDate: invoice.due_date,
-          paymentLink: url,
-        })
-
-        if (waResult.success) {
-          sentVia.push("whatsapp")
-          await adminDb.from("reminder_logs").insert({
-            invoice_id: invoice.id,
-            business_id: invoice.business.id,
-            reminder_type: "invoice_sent",
-            channel: "whatsapp",
-            status: "sent",
-            message_content: `WhatsApp notification successfully sent to +91${invoice.client.phone.slice(-10)}`,
-          })
-        }
-      } catch (waErr: any) {
-        console.error("WhatsApp notification trigger crashed:", waErr)
-      }
-    }
-
-    // 2. Send Email if enabled
-    if (channelEmail && invoice.client.email) {
-      try {
-        const emailItems = (invoice.items || []).map((item: any) => ({
-          description: item.description,
-          amount: `₹${Number(item.amount).toLocaleString("en-IN")}`,
-        }))
-
-        await sendInvoiceEmail({
-          to: invoice.client.email,
-          businessName: invoice.business.name,
-          businessLogo: invoice.business.logo_url,
-          clientName: invoice.client.name,
-          invoiceNumber: invoice.invoice_number,
-          amount: formattedAmount,
-          dueDate: invoice.due_date,
-          paymentLink: url,
-          items: emailItems,
-          businessPhone: invoice.business.phone || "",
-          businessEmail: invoice.business.email || "",
-          pdfUrl: invoice.pdf_url,
-        })
-
-        sentVia.push("email")
-        await adminDb.from("reminder_logs").insert({
-          invoice_id: invoice.id,
-          business_id: invoice.business.id,
-          reminder_type: "invoice_sent",
-          channel: "email",
-          status: "sent",
-          message_content: `Email notification successfully sent to ${invoice.client.email}`,
-        })
-      } catch (mailErr: any) {
-        console.error("Email notification trigger crashed:", mailErr)
-      }
-    }
-
-    // Log in activity_logs
-    await adminDb.from("activity_logs").insert({
-      business_id: invoice.business.id,
-      type: "invoice_sent",
-      description: `Invoice "${invoice.invoice_number}" was sent to ${invoice.client.name}. Payment link created.`,
-      metadata: { 
-        invoice_id: invoice.id,
-        payment_link: url,
-        sent_via: sentVia
-      },
-    })
-
-    return NextResponse.json({ success: true, paymentLink: url, sentVia })
-  } catch (err: any) {
-    console.error("POST /api/invoices/[id]/send error:", err)
-    return NextResponse.json({ error: err.message || "Something went wrong" }, { status: 500 })
+export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { error, business } = await requireBusinessUser(request)
+  if (error) return error
+  const { id } = await params
+  const db = getSupabaseServiceRoleClient()
+  const { data: invoice, error: lookupError } = await db.from("invoices")
+    .select("*,client:clients(*),items:invoice_items(*)")
+    .eq("business_id", business.id).eq("id", id).maybeSingle()
+  if (lookupError) return NextResponse.json({ error: "Invoice unavailable" }, { status: 503 })
+  if (!invoice) return NextResponse.json({ error: "Invoice not found" }, { status: 404 })
+  const client = invoice.client
+  const balance = Number(invoice.balance_due)
+  if (!client?.email || client.business_id !== business.id) {
+    return NextResponse.json({ error: "Add a client email before sending." }, { status: 422 })
   }
+  if (["paid", "cancelled"].includes(invoice.status) || !Number.isFinite(balance) || balance <= 0) {
+    return NextResponse.json({ error: "Invoice cannot be sent." }, { status: 409 })
+  }
+
+  let url = invoice.payment_link
+  let linkId = invoice.payment_link_id
+  try {
+    if (!url || !linkId) {
+      const link = await createPaymentLink({
+        invoiceId: id, invoiceNumber: invoice.invoice_number, amount: balance,
+        clientName: client.name, clientEmail: client.email, clientPhone: client.phone,
+        businessName: business.name, businessId: business.id, dueDate: invoice.due_date,
+      })
+      url = link.url
+      linkId = link.id
+    }
+    if (!url || !linkId) throw new Error("Invalid payment link")
+    invoice.payment_link = url
+    const pdfBuffer = await renderToBuffer(InvoiceDocument({ invoice, client, items: invoice.items, business }))
+    await sendInvoiceEmail({
+      to: client.email, businessName: business.name, businessLogo: business.logo_url,
+      clientName: client.name, invoiceNumber: invoice.invoice_number,
+      amount: `₹${balance.toLocaleString("en-IN")}`, dueDate: invoice.due_date,
+      paymentLink: url, businessPhone: business.phone || "", businessEmail: business.email || "",
+      items: invoice.items.map((item: { description: string, amount: number }) => ({
+        description: item.description, amount: `₹${Number(item.amount).toLocaleString("en-IN")}`,
+      })),
+      pdfBuffer,
+    })
+  } catch {
+    return NextResponse.json({ error: "Delivery failed. Check the payment gateway, PDF and email configuration." }, { status: 502 })
+  }
+
+  // Never overwrite a settlement, cancellation or edit that raced SMTP.
+  const { data: updated, error: updateError } = await db.from("invoices").update({
+    payment_link: url, payment_link_id: linkId, sent_at: new Date().toISOString(),
+    status: invoice.status === "draft" ? "sent" : invoice.status,
+  }).eq("business_id", business.id).eq("id", id).eq("updated_at", invoice.updated_at)
+    .eq("status", invoice.status).select("id").maybeSingle()
+  if (updateError || !updated) {
+    return NextResponse.json({ error: "Email accepted but the invoice could not be updated. Check it before resending." }, { status: 409 })
+  }
+  const [delivery, activity] = await Promise.all([
+    db.from("reminder_logs").insert({
+      invoice_id: id, business_id: business.id, client_id: client.id, message_type: "invoice_sent",
+      channel: "email", status: "sent", phone_or_email: client.email,
+    }),
+    db.from("activity_logs").insert({
+      business_id: business.id, type: "invoice_sent", description: `Emailed invoice ${invoice.invoice_number}`,
+      metadata: { invoice_id: id, sent_via: ["email"] },
+    }),
+  ])
+  return NextResponse.json({ success: true, paymentLink: url, sentVia: ["email"], logged: !delivery.error && !activity.error })
 }

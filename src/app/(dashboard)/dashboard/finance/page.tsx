@@ -2,7 +2,6 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { 
   FileText, 
   Users, 
@@ -18,19 +17,11 @@ import {
   Loader2,
   DollarSign
 } from "lucide-react"
-import { 
-  BarChart, 
-  Bar, 
-  XAxis, 
-  YAxis, 
-  Tooltip, 
-  ResponsiveContainer,
-  CartesianGrid,
-  Legend
-} from "recharts"
-import { toast } from "sonner"
+import dynamic from "next/dynamic"
+import type { Overview } from "@/components/shared/OverviewData"
+import { useWorkspaceQuery, ReadFailure, Snapshot } from "@/components/layout/WorkspaceData"
+const OverviewChart = dynamic(() => import("@/components/shared/OverviewChart"), {ssr:false})
 
-import getSupabaseBrowserClient from "@/lib/supabase/client"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { formatCurrency, cn, getDaysOverdue } from "@/lib/utils"
 import StatCard from "@/components/shared/StatCard"
@@ -39,86 +30,11 @@ import FilterPills from "@/components/shared/FilterPills"
 import EmptyState from "@/components/shared/EmptyState"
 
 export default function FinanceDashboardPage() {
-  const router = useRouter()
-  const supabase = getSupabaseBrowserClient()
-  const [mounted, setMounted] = React.useState(false)
-  const [isLoading, setIsLoading] = React.useState(true)
   const [selectedFilter, setSelectedFilter] = React.useState("all")
-
-  // Real data aggregates
-  const [stats, setStats] = React.useState({
-    totalInvoiced: 0,
-    totalCollected: 0,
-    outstanding: 0,
-    overdueCount: 0,
-    invoicesCount: 0,
-    clientsCount: 0,
-  })
-
-  const [topClients, setTopClients] = React.useState<any[]>([])
-  const [invoiceBreakdown, setInvoiceBreakdown] = React.useState<any[]>([])
-  const [chartData, setChartData] = React.useState<any[]>([])
-  const [recentLogs, setRecentLogs] = React.useState<any[]>([])
-  const [businessName, setBusinessName] = React.useState("")
-
-  React.useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  const loadDashboardData = React.useCallback(async () => {
-    setIsLoading(true)
-    try {
-      const res = await fetch("/api/dashboard/overview")
-      const contentType = res.headers.get("content-type") || ""
-      if (!res.ok || !contentType.includes("application/json")) {
-        if (res.status === 401) {
-          router.push("/login")
-          return
-        }
-        throw new Error("Failed to load finance dashboard")
-      }
-      const data = await res.json()
-
-      setBusinessName(data.business?.name || "Workspace")
-      setStats(
-        data.stats || {
-          totalInvoiced: 0,
-          totalCollected: 0,
-          outstanding: 0,
-          overdueCount: 0,
-          invoicesCount: 0,
-          clientsCount: 0,
-        }
-      )
-      setChartData(data.chartData || [])
-      setRecentLogs(data.recentLogs || [])
-
-      const totalInvoiced = data.stats?.totalInvoiced || 0
-      const clientStats = (data.topClients || []).map((c: any) => ({
-        id: c.id,
-        name: c.name,
-        amount: Number(c.total_invoiced) || 0,
-        percentage:
-          totalInvoiced > 0
-            ? Number(((Number(c.total_invoiced) / totalInvoiced) * 100).toFixed(1))
-            : 0,
-      }))
-      setTopClients(clientStats)
-    } catch (err: any) {
-      console.error("Finance dashboard load error:", err)
-      toast.error(err.message || "Failed to load dashboard statistics.")
-    } finally {
-      setIsLoading(false)
-    }
-  }, [router])
-
-  React.useEffect(() => {
-    if (mounted) {
-      loadDashboardData()
-    }
-  }, [mounted, loadDashboardData])
-
-  if (!mounted) return null
+  const overview = useWorkspaceQuery<Overview>("/api/dashboard/overview")
+  if (overview.isLoadingError) return <ReadFailure retry={overview.refetch} />
+  if (!overview.data) return <div className="h-48 rounded-card bg-white" role="status" aria-label="Loading overview" />
+  const { stats, chartData, recentLogs, recentInvoices: invoiceBreakdown, business: {name: businessName} } = overview.data
 
   return (
     <div className="space-y-6 select-none max-w-6xl mx-auto pb-12">
@@ -127,21 +43,17 @@ export default function FinanceDashboardPage() {
         <div>
           <h1 className="text-3xl font-extrabold tracking-tight text-ink-black leading-tight">Finance Portal</h1>
           <p className="text-ink-secondary text-sm mt-1">Workspace for: <strong className="text-ink-black">{businessName}</strong></p>
+          <Snapshot at={overview.dataUpdatedAt} updating={overview.isRefetching} />
         </div>
         <div className="flex gap-2">
-          <Link href="/invoices/new" className="btn-primary px-5 py-2.5 rounded-button text-xs font-bold gap-2 shadow-soft flex items-center shrink-0 cursor-pointer">
+          <Link prefetch={false} href="/invoices/new" className="btn-primary px-5 py-2.5 rounded-button text-xs font-bold gap-2 shadow-soft flex items-center shrink-0 cursor-pointer">
             <Plus className="w-4 h-4" />
             Create Invoice
           </Link>
         </div>
       </div>
 
-      {isLoading ? (
-        <div className="py-20 flex flex-col items-center justify-center gap-2 bg-white rounded-card border border-[#EEE9E4]">
-          <Loader2 className="w-8 h-8 animate-spin text-[#E91E63]" />
-          <p className="text-xs text-ink-secondary font-bold uppercase tracking-wider">Syncing finance records…</p>
-        </div>
-      ) : (
+      {(
         <>
           {/* Main Hero stats */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -158,17 +70,7 @@ export default function FinanceDashboardPage() {
                 <CardTitle className="text-xs font-bold uppercase tracking-wider text-ink-black">Billed vs Collected Analysis</CardTitle>
               </CardHeader>
               <CardContent className="h-80">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={chartData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#F1EDE9" />
-                    <XAxis dataKey="name" stroke="#8C837B" fontSize={10} />
-                    <YAxis stroke="#8C837B" fontSize={10} />
-                    <Tooltip cursor={{ fill: "#FAF8F5" }} />
-                    <Legend wrapperStyle={{ fontSize: 10 }} />
-                    <Bar dataKey="billed" name="Total Billed (₹)" fill="#E91E63" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="collected" name="Collected (₹)" fill="#10B981" radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
+                <OverviewChart chartData={chartData} />
               </CardContent>
             </Card>
 

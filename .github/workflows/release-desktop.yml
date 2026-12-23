@@ -36,6 +36,7 @@ jobs:
         shell: pwsh
         run: |
           $tag = $env:GITHUB_REF_NAME
+          if ($tag -ne "v$((Get-Content package.json -Raw | ConvertFrom-Json).version)") { throw "Tag and package version differ" }
           if ($tag -match "-beta") {
             Write-Host "Detected Beta Prerelease: $tag"
             "is_prerelease=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
@@ -46,9 +47,6 @@ jobs:
             "channel=stable" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           }
 
-      - name: Run Core Test Suite
-        run: npm test
-
       - name: Run TypeScript Diagnostics
         run: npx tsc --noEmit
 
@@ -57,7 +55,7 @@ jobs:
 
       - name: Next.js Production Build Regression Check
         env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || 'https://faoetyzqzqqtwatflefk.supabase.co' }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || 'https://build.invalid' }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'dummy_anon_key_for_build' }}
         run: npm run build
 
@@ -68,6 +66,12 @@ jobs:
           CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
         run: npm run desktop:dist
+
+      - name: Run Core Test Suite
+        run: npm test
+
+      - name: Check SQL transactions and isolation
+        run: npm run test:database
 
       - name: Verify Installer Artifact Existence & Integrity
         shell: pwsh
@@ -88,9 +92,8 @@ jobs:
         shell: pwsh
         run: |
           $isBeta = "${{ steps.channel.outputs.is_prerelease }}" -eq "true"
-          if ($isBeta -and (Test-Path "dist/latest.yml") -and (-not (Test-Path "dist/beta.yml"))) {
-            Copy-Item "dist/latest.yml" "dist/beta.yml" -Force
-          }
+          $feed = if ($isBeta) { "beta" } else { "latest" }
+          if (-not (Select-String -Path electron-builder.yml -Pattern "^  channel: $feed$" -Quiet)) { throw "Builder channel must match tag" }
           $metaFile = if ($isBeta) { "dist/beta.yml" } else { "dist/latest.yml" }
 
           if (-not (Test-Path $metaFile)) {
@@ -173,5 +176,5 @@ jobs:
             dist/CollectBotSetup-*-x64.exe
             dist/CollectBotSetup-*-x64.exe.blockmap
             dist/CollectBotSetup-*-x64.exe.sha256
-            dist/*.yml
+            dist/${{ steps.channel.outputs.is_prerelease == 'true' && 'beta' || 'latest' }}.yml
             dist/SHA256SUMS.txt

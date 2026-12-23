@@ -1,7 +1,9 @@
+import { apiFailure } from "@/lib/apiFailure"
 import { NextRequest, NextResponse } from "next/server"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
 import { requireBusinessUser } from "@/lib/auth/checkRole"
 import { checkPlanLimit } from "@/lib/billing/planLimits"
+import { z } from "zod"
 import { transporter } from "@/lib/email/client"
 
 export async function GET(request: NextRequest) {
@@ -14,6 +16,7 @@ export async function GET(request: NextRequest) {
       .from("employees")
       .select("id, name, email, employee_type, designation, status, created_at")
       .eq("business_id", business.id)
+      .neq("status", "inactive")
       .order("created_at", { ascending: false })
 
     if (error) throw error
@@ -29,8 +32,8 @@ export async function GET(request: NextRequest) {
     }))
 
     return NextResponse.json(team)
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Failed to load team roster." }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/settings/team", "Failed to load team roster.")
   }
 }
 
@@ -53,7 +56,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const { email, role, name } = body
 
-    if (!email) {
+    if (!z.email().safeParse(email).success) {
       return NextResponse.json({ error: "Email is required." }, { status: 400 })
     }
 
@@ -91,10 +94,12 @@ export async function POST(request: NextRequest) {
     if (insertErr) throw insertErr
 
     // Send Invite Email via Nodemailer
-    const inviteLink = `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/register?invite=${newMember.id}`
+    const inviteLink = new URL("/join", process.env.NEXT_PUBLIC_APP_URL || "https://collectbot.vercel.app")
+    inviteLink.searchParams.set("email", normalizedEmail)
+    inviteLink.searchParams.set("biz_id", business.id)
     const FROM_EMAIL = process.env.SMTP_FROM_EMAIL || process.env.SMTP_USER || "CollectBot <billing@yourdomain.com>"
     
-    await transporter.sendMail({
+    const sent = await transporter.sendMail({
       from: FROM_EMAIL,
       to: email,
       subject: `✉️ Invitation to join ${business.name} on CollectBot`,
@@ -102,7 +107,7 @@ export async function POST(request: NextRequest) {
         <div style="font-family: sans-serif; padding: 20px; line-height: 1.5; color: #1e293b;">
           <h2 style="color: #6366f1; margin-top: 0;">✉️ Team Invitation</h2>
           <p>Hello,</p>
-          <p>You have been invited to join the team for <strong>${business.name}</strong> on CollectBot as a <strong>${role.toUpperCase()}</strong>.</p>
+          <p>You have been invited to join the team for <strong>${String(business.name).replace(/[<>&]/g, "")}</strong> on CollectBot as a <strong>${employeeType}</strong>.</p>
           
           <div style="margin: 20px 0;">
             <a href="${inviteLink}" style="background-color: #6366f1; color: white; padding: 10px 24px; text-decoration: none; border-radius: 6px; font-weight: 600;">
@@ -110,16 +115,16 @@ export async function POST(request: NextRequest) {
             </a>
           </div>
           
-          <p style="font-size: 12px; color: #64748b;">If you do not accept this invitation, you can ignore this email. The link will expire in 7 days.</p>
+          <p style="font-size: 12px; color: #64748b;">If you do not accept this invitation, you can ignore this email. Already registered? Sign in with the invited email.</p>
           <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 20px 0;" />
           <span style="font-size: 11px; color: #94a3b8;">Sent automatically via CollectBot.</span>
         </div>
       `,
-    })
-
+    }).catch(() => null)
+    if (!sent?.accepted.length) return NextResponse.json({ error: "Member added, but delivery failed. They can sign in using the invited email." }, { status: 502 })
     return NextResponse.json(newMember)
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Failed to process invitation." }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/settings/team", "Failed to process invitation.")
   }
 }
 
@@ -138,15 +143,16 @@ export async function DELETE(request: NextRequest) {
     }
 
     const { error: deleteErr } = await supabase
-      .from("team_members")
-      .delete()
+      .from("employees")
+      .update({ status: "inactive" })
       .eq("id", memberId)
       .eq("business_id", business.id)
 
+      .select("id").single()
     if (deleteErr) throw deleteErr
 
     return NextResponse.json({ success: true, message: "Member removed successfully." })
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Failed to delete team member." }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/settings/team", "Failed to delete team member.")
   }
 }

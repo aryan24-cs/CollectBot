@@ -1,5 +1,7 @@
 "use client"
 
+import { useWorkspaceWrite } from "@/components/layout/WorkspaceData"
+
 import * as React from "react"
 import { 
   CreditCard, 
@@ -17,6 +19,7 @@ import { toast } from "sonner"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 
 export default function GatewaysSettingsPage() {
+  const write = useWorkspaceWrite()
   const [gateways, setGateways] = React.useState<any[]>([])
   const [isLoading, setIsLoading] = React.useState(true)
   const [isSaving, setIsSaving] = React.useState(false)
@@ -64,7 +67,7 @@ export default function GatewaysSettingsPage() {
 
     try {
       setIsSaving(true)
-      const res = await fetch("/api/settings/gateways", {
+      const res = await write("/api/settings/gateways", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

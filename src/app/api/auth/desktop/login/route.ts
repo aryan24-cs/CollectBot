@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server"
-import { createClient } from "@supabase/supabase-js"
+import getSupabaseServerClient from "@/lib/supabase/server"
 import { checkRateLimit, getClientIp, buildRateLimitResponse } from "@/lib/security/rateLimit"
 
 function getTrustedOrigin(request: NextRequest): string {
@@ -30,21 +30,12 @@ export async function GET(request: NextRequest) {
   const state = requestUrl.searchParams.get("state")
   const origin = getTrustedOrigin(request)
 
-  if (!state || typeof state !== "string" || state.length < 16) {
+  if (!state || !/^[a-f0-9]{64}$/.test(state)) {
     return NextResponse.json({ error: "Invalid or missing OAuth state parameter." }, { status: 400 })
   }
 
   try {
-    const rawUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL || "https://faoetyzqzqqtwatflefk.supabase.co").trim().replace(/^["']|["']$/g, "")
-    const rawKey = (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZhb2V0eXpxenFxdHdhdGZsZWZrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM1NjUxMTYsImV4cCI6MjA5OTE0MTExNn0.iXGvbxN7wz0UgkkBU48uPxRmskJ6QpKBjsH_7YcUA18").trim().replace(/^["']|["']$/g, "")
-
-    const supabase = createClient(rawUrl, rawKey, {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-        detectSessionInUrl: false,
-      },
-    })
+    const supabase = await getSupabaseServerClient()
 
     // Initiate Google OAuth with desktop state passed through to callback
     const { data, error } = await supabase.auth.signInWithOAuth({
@@ -65,7 +56,12 @@ export async function GET(request: NextRequest) {
     }
 
     // Redirect system browser to Google Accounts login
-    return NextResponse.redirect(data.url)
+    const response = NextResponse.redirect(data.url)
+    response.cookies.set("cb_desktop_challenge", state, {
+      path: "/api/auth/callback", maxAge: 300, httpOnly: true,
+      secure: process.env.NODE_ENV === "production", sameSite: "lax",
+    })
+    return response
   } catch (err: any) {
     console.error("[DesktopAuth] Unexpected login error:", err)
     return NextResponse.json({ error: "Internal server error during OAuth initialization." }, { status: 500 })

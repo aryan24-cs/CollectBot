@@ -1,3 +1,4 @@
+import { apiFailure } from "@/lib/apiFailure"
 import { NextRequest, NextResponse } from "next/server"
 import { verifyAdminAccess, logAdminAction } from "../middleware"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
@@ -30,16 +31,13 @@ export async function GET() {
     )
 
     return NextResponse.json({ plans: enriched })
-  } catch (err: any) {
-    return NextResponse.json(
-      { error: err.message || "Failed to load plans" },
-      { status: 500 }
-    )
+  } catch (err) {
+    return apiFailure(err, "/api/admin/plans", "Failed to load plans")
   }
 }
 
 export async function POST(request: NextRequest) {
-  const { admin, error, status } = await verifyAdminAccess()
+  const { admin, error, status } = await verifyAdminAccess("write")
   if (error) return NextResponse.json({ error }, { status })
 
   try {
@@ -64,10 +62,7 @@ export async function POST(request: NextRequest) {
     })
 
     return NextResponse.json(data, { status: 201 })
-  } catch (err: any) {
-    return NextResponse.json(
-      { error: err.message || "Failed to create plan" },
-      { status: 500 }
-    )
+  } catch (err) {
+    return apiFailure(err, "/api/admin/plans", "Failed to create plan")
   }
 }

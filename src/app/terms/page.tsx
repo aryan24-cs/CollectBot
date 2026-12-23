@@ -22,7 +22,7 @@ export default function TermsOfServicePage() {
 
         <div className="space-y-4 text-xs text-slate-300 leading-relaxed">
           <p>
-            By registering for an account or using CollectBot ("Service"), you agree to be bound by the following terms and conditions.
+            By registering for an account or using CollectBot (&quot;Service&quot;), you agree to be bound by the following terms and conditions.
           </p>
 
           <h3 className="text-sm font-bold text-white pt-2">1. Account Terms</h3>
@@ -42,7 +42,7 @@ export default function TermsOfServicePage() {
 
           <h3 className="text-sm font-bold text-white pt-2">4. Disclaimers</h3>
           <p>
-            The Service is provided "as is". We are not responsible for client payment delays, gateway failures, or email/SMS latency times.
+            The Service is provided &quot;as is&quot;. We are not responsible for client payment delays, gateway failures, or email/SMS latency times.
           </p>
         </div>
       </div>

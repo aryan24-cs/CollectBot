@@ -17,7 +17,7 @@ export default function NotFound() {
             Page Not Found
           </h1>
           <p className="text-xs sm:text-sm text-[#6B6B6B] leading-relaxed">
-            The page you are looking for doesn't exist, has been removed, or is temporarily unavailable.
+            The page you are looking for doesn&apos;t exist, has been removed, or is temporarily unavailable.
           </p>
         </div>
 

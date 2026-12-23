@@ -1,3 +1,4 @@
+import { log } from "./diagnostics"
 import { Menu, MenuItemConstructorOptions, app, BrowserWindow, shell, dialog } from "electron"
 import {
   checkForUpdatesManually,
@@ -6,8 +7,8 @@ import {
   UpdateChannel,
 } from "./updater"
 
-export function createAppMenu(mainWindow: BrowserWindow, isDev: boolean): Menu {
-  const currentChannel = getUpdateChannel()
+function buildMenu(mainWindow: BrowserWindow, isDev: boolean): Menu {
+  const currentChannel = getUpdateChannel() // rebuild on demand
 
   const template: MenuItemConstructorOptions[] = [
     {
@@ -77,8 +78,8 @@ export function createAppMenu(mainWindow: BrowserWindow, isDev: boolean): Menu {
           label: "&Back",
           accelerator: "Alt+Left",
           click: () => {
-            if (mainWindow.webContents.canGoBack()) {
-              mainWindow.webContents.goBack()
+            if (mainWindow.webContents.navigationHistory.canGoBack()) {
+              mainWindow.webContents.navigationHistory.goBack()
             }
           },
         },
@@ -86,8 +87,8 @@ export function createAppMenu(mainWindow: BrowserWindow, isDev: boolean): Menu {
           label: "&Forward",
           accelerator: "Alt+Right",
           click: () => {
-            if (mainWindow.webContents.canGoForward()) {
-              mainWindow.webContents.goForward()
+            if (mainWindow.webContents.navigationHistory.canGoForward()) {
+              mainWindow.webContents.navigationHistory.goForward()
             }
           },
         },
@@ -125,12 +126,9 @@ export function createAppMenu(mainWindow: BrowserWindow, isDev: boolean): Menu {
                     .then((res) => {
                       if (res.response === 0) {
                         setUpdateChannel("stable")
-                        createAppMenu(mainWindow, isDev)
                         checkForUpdatesManually(mainWindow)
-                      } else {
-                        createAppMenu(mainWindow, isDev)
                       }
-                    })
+                    }).catch(error => log("channel-dialog", error))
                 }
               },
             },
@@ -154,12 +152,9 @@ export function createAppMenu(mainWindow: BrowserWindow, isDev: boolean): Menu {
                     .then((res) => {
                       if (res.response === 0) {
                         setUpdateChannel("beta")
-                        createAppMenu(mainWindow, isDev)
                         checkForUpdatesManually(mainWindow)
-                      } else {
-                        createAppMenu(mainWindow, isDev)
                       }
-                    })
+                    }).catch(error => log("channel-dialog", error))
                 }
               },
             },
@@ -169,20 +164,20 @@ export function createAppMenu(mainWindow: BrowserWindow, isDev: boolean): Menu {
         {
           label: "CollectBot &Website",
           click: () => {
-            shell.openExternal("https://collectbot.in")
+            shell.openExternal("https://collectbot.in").catch(error => log("external", error))
           },
         },
         {
           label: "Contact &Support",
           click: () => {
-            shell.openExternal("mailto:support@collectbot.in")
+            shell.openExternal("mailto:support@collectbot.in").catch(error => log("external", error))
           },
         },
         { type: "separator" },
         {
           label: "&About CollectBot",
           click: () => {
-            dialog.showMessageBox(mainWindow, {
+            dialog.showMessageBoxSync(mainWindow, {
               type: "info",
               title: "About CollectBot",
               message: "CollectBot Desktop",
@@ -196,6 +191,26 @@ export function createAppMenu(mainWindow: BrowserWindow, isDev: boolean): Menu {
   ]
 
   const menu = Menu.buildFromTemplate(template)
-  Menu.setApplicationMenu(menu)
+  Menu.setApplicationMenu(null)
+  mainWindow.removeMenu()
   return menu
+}
+
+export function createAppMenu(win: BrowserWindow, isDev: boolean) {
+  win.webContents.on("before-input-event", (event, key) => {
+    if (key.type !== "keyDown") return
+    const wc = win.webContents
+    const history = wc.navigationHistory
+    const k = key.key.toLowerCase()
+    if (key.alt && k === "arrowleft" && history.canGoBack()) history.goBack()
+    else if (key.alt && k === "arrowright" && history.canGoForward()) history.goForward()
+    else if (key.shift && k === "f10") buildMenu(win, isDev).popup({ window: win })
+    else if (k === "f11") win.setFullScreen(!win.isFullScreen())
+    else if (key.control && k === "r") key.shift ? wc.reloadIgnoringCache() : wc.reload()
+    else if (isDev && key.control && key.shift && k === "i") wc.toggleDevTools()
+    else if (key.control && ["0", "-", "+", "="].includes(k)) {
+      wc.setZoomLevel(k === "0" ? 0 : Math.max(-3, Math.min(5, wc.getZoomLevel() + (k === "-" ? -1 : 1))))
+    } else return // Chromium handles native text editing shortcuts.
+    event.preventDefault()
+  })
 }

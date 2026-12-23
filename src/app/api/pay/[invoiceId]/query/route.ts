@@ -1,3 +1,4 @@
+import { apiFailure } from "@/lib/apiFailure"
 import { NextRequest, NextResponse } from "next/server"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
 import { checkRateLimit, getClientIp, buildRateLimitResponse } from "@/lib/security/rateLimit"
@@ -49,6 +50,7 @@ export async function POST(
       .from("invoices")
       .select("id, business_id, client_id, invoice_number")
       .eq("id", invoiceId)
+      .in("status", ["sent", "viewed", "partial", "overdue", "paid"])
       .maybeSingle()
 
     if (!invoice) {
@@ -94,7 +96,7 @@ export async function POST(
     })
 
     return NextResponse.json({ success: true, query }, { status: 201 })
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Failed to submit query." }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/pay/[invoiceId]/query", "Failed to submit query.")
   }
 }

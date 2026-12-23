@@ -1,3 +1,5 @@
+import { apiFailure } from "@/lib/apiFailure"
+import { taskSchema, validAssignee } from "@/lib/auth/taskValidation"
 import { NextRequest, NextResponse } from "next/server"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
 import { requireBusinessUser } from "@/lib/auth/checkRole"
@@ -6,12 +8,16 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const { error, user, business } = await requireBusinessUser(request)
+  const { error, employee, business } = await requireBusinessUser(request)
   if (error) return error
 
   try {
     const { id } = await params
-    const body = await request.json()
+    const result = taskSchema.partial().safeParse(await request.json().catch(() => null))
+    if (!result.success || !Object.keys(result.data).length || !(await validAssignee(business.id, result.data.assignee_id))) {
+      return NextResponse.json({ error: "Check the task details and workspace assignee." }, { status: 400 })
+    }
+    const body = result.data
     const { title, description, status, due_date, assignee_id } = body
 
     const adminDb = getSupabaseServiceRoleClient()
@@ -19,16 +25,16 @@ export async function PUT(
     // Verify task belongs to this business
     const { data: taskCheck } = await adminDb
       .from("tasks")
-      .select("id")
+      .select("id, title, assignee_id")
       .eq("id", id)
       .eq("business_id", business.id)
       .maybeSingle()
 
-    if (!taskCheck) {
+    if (!taskCheck || (employee && taskCheck.assignee_id && taskCheck.assignee_id !== employee.id)) {
       return NextResponse.json({ error: "Task not found" }, { status: 404 })
     }
 
-    const updates: any = {}
+    const updates: Record<string, string | null> = {}
     if (title !== undefined) updates.title = title
     if (description !== undefined) updates.description = description || null
     if (status !== undefined) {
@@ -43,15 +49,17 @@ export async function PUT(
     const { data: task, error: updateError } = await adminDb
       .from("tasks")
       .update(updates)
+      .eq("business_id", business.id)
       .eq("id", id)
+      .or(taskCheck.assignee_id ? `assignee_id.eq.${taskCheck.assignee_id}` : "assignee_id.is.null")
       .select()
       .single()
 
     if (updateError) throw updateError
 
     return NextResponse.json({ success: true, task })
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Failed to update task" }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/tasks/[id]", "Failed to update task")
   }
 }
 
@@ -59,7 +67,7 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const { error, user, business } = await requireBusinessUser(request)
+  const { error, employee, business } = await requireBusinessUser(request)
   if (error) return error
 
   try {
@@ -69,19 +77,22 @@ export async function DELETE(
     // Verify task belongs to this business
     const { data: taskCheck } = await adminDb
       .from("tasks")
-      .select("id, title")
+      .select("id, title, assignee_id")
       .eq("id", id)
       .eq("business_id", business.id)
       .maybeSingle()
 
-    if (!taskCheck) {
+    if (!taskCheck || (employee && taskCheck.assignee_id && taskCheck.assignee_id !== employee.id)) {
       return NextResponse.json({ error: "Task not found" }, { status: 404 })
     }
 
     const { error: deleteError } = await adminDb
       .from("tasks")
       .delete()
+      .eq("business_id", business.id)
       .eq("id", id)
+      .or(taskCheck.assignee_id ? `assignee_id.eq.${taskCheck.assignee_id}` : "assignee_id.is.null")
+      .select("id").single()
 
     if (deleteError) throw deleteError
 
@@ -93,7 +104,7 @@ export async function DELETE(
     })
 
     return NextResponse.json({ success: true })
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Failed to delete task" }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/tasks/[id]", "Failed to delete task")
   }
 }

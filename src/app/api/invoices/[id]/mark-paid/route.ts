@@ -1,3 +1,4 @@
+import { apiFailure } from "@/lib/apiFailure"
 import { NextRequest, NextResponse } from "next/server"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
 import { requireBusinessUser } from "@/lib/auth/checkRole"
@@ -33,8 +34,8 @@ export async function POST(
     const body = await request.json()
     const { amount, payment_method, payment_date, notes } = body
 
-    if (!amount) {
-      return NextResponse.json({ error: "Payment amount is required" }, { status: 400 })
+    if (!["number","string"].includes(typeof amount) || !/^\d+(\.\d{1,2})?$/.test(String(amount)) || Number(amount) <= 0 || Number(amount) > Number(invoice.balance_due) || (payment_date && Number.isNaN(Date.parse(payment_date)))) {
+      return NextResponse.json({ error: "Check the date and enter a positive payment within the outstanding balance." }, { status: 400 })
     }
 
     const parsedAmount = Number(amount)
@@ -48,55 +49,14 @@ export async function POST(
     const validModes = ["upi", "bank_transfer", "cash", "cheque", "card", "razorpay", "other"]
     const paymentMode = validModes.includes(rawMode) ? rawMode : "other"
 
-    const { data: paymentRecord, error: paymentError } = await adminDb
-      .from("payments")
-      .insert({
-        invoice_id: id,
-        business_id: business.id,
-        client_id: invoice.client_id || invoice.client?.id || null,
-        amount: parsedAmount,
-        payment_date: paidAt.slice(0, 10),
-        payment_mode: paymentMode,
-        notes: paymentNotes,
-      })
-      .select()
-      .single()
-
-    if (paymentError) throw paymentError
-
-    // 2. Compute new totals
-    const currentPaid = Number(invoice.amount_paid) || 0
-    const newAmountPaid = currentPaid + parsedAmount
-    const totalAmount = Number(invoice.total) || 0
-    const newBalanceDue = Math.max(0, totalAmount - newAmountPaid)
-
-    const isFullyPaid = newBalanceDue <= 0
-    const newStatus = isFullyPaid ? "paid" : "partial"
-
-    // 3. Update Invoice
-    const { data: updatedInvoice, error: updateInvoiceError } = await adminDb
-      .from("invoices")
-      .update({
-        amount_paid: newAmountPaid,
-        balance_due: newBalanceDue,
-        status: newStatus,
-        paid_at: isFullyPaid ? paidAt : invoice.paid_at,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", id)
-      .select()
-      .single()
-
-    if (updateInvoiceError) throw updateInvoiceError
-
-    // 4. Update Client's total_paid
-    if (invoice.client?.id) {
-      const currentClientPaid = Number(invoice.client.total_paid) || 0
-      await adminDb
-        .from("clients")
-        .update({ total_paid: currentClientPaid + parsedAmount })
-        .eq("id", invoice.client.id)
-    }
+    const { data, error } = await adminDb.rpc("cb_record_payment", {
+      p_business: business.id, p_invoice: id, p_amount: parsedAmount,
+      p_date: paidAt.slice(0,10), p_mode: paymentMode, p_notes: paymentNotes,
+      p_provider: null, p_order: null,
+    })
+    if (error || !data) return NextResponse.json({ error: "Payment could not be recorded. Refresh the balance." }, { status: error?.code === "22023" ? 409 : 503 })
+    const { invoice: updatedInvoice, payment: paymentRecord } = data
+    const isFullyPaid = updatedInvoice.status === "paid"
 
     // 5. Generate Receipt in background if fully paid
     if (isFullyPaid) {
@@ -107,21 +67,12 @@ export async function POST(
       }
     }
 
-    // 6. Log Activity
-    await adminDb.from("activity_logs").insert({
-      business_id: business.id,
-      type: "payment_recorded",
-      description: `Recorded payment of ${parsedAmount} for invoice #${invoice.invoice_number}`,
-      metadata: { invoice_id: id, payment_id: paymentRecord.id, amount: parsedAmount },
-    })
-
     return NextResponse.json({
       success: true,
       invoice: updatedInvoice,
       payment: paymentRecord,
     })
-  } catch (err: any) {
-    console.error("POST /api/invoices/[id]/mark-paid error:", err)
-    return NextResponse.json({ error: err.message || "Something went wrong" }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/invoices/[id]/mark-paid")
   }
 }

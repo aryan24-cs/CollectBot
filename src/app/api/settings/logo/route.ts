@@ -1,3 +1,4 @@
+import { apiFailure } from "@/lib/apiFailure"
 import { NextRequest, NextResponse } from "next/server"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
 import { requireBusinessUser } from "@/lib/auth/checkRole"
@@ -38,15 +39,12 @@ export async function POST(request: NextRequest) {
 
     const fileBuffer = Buffer.from(await file.arrayBuffer())
 
-    // Sanitize extension to prevent path traversal or double-extension attacks
-    const rawExt = (file.name.split(".").pop() || "").toLowerCase().replace(/[^a-z0-9]/g, "")
-    const safeExtMap: Record<string, string> = {
-      jpg: "jpg",
-      jpeg: "jpg",
-      png: "png",
-      webp: "webp",
+    const fileExt = fileBuffer.subarray(0, 8).toString("hex") === "89504e470d0a1a0a" ? "png"
+      : fileBuffer.subarray(0, 3).toString("hex") === "ffd8ff" ? "jpg"
+      : fileBuffer.toString("ascii", 0, 4) === "RIFF" && fileBuffer.toString("ascii", 8, 12) === "WEBP" ? "webp" : null
+    if (!fileExt || file.type !== (fileExt === "jpg" ? "image/jpeg" : "image/" + fileExt)) {
+      return NextResponse.json({ error: "Logo content and file type must match." }, { status: 400 })
     }
-    const fileExt = safeExtMap[rawExt] || "png"
     const filePath = `logos/${business.id}.${fileExt}`
 
     // Upload to invoices bucket (under logos/ subdirectory)
@@ -82,8 +80,7 @@ export async function POST(request: NextRequest) {
       success: true,
       logo_url: publicUrl,
     })
-  } catch (err: any) {
-    console.error("POST /api/settings/logo error:", err)
-    return NextResponse.json({ error: err.message || "Failed to process logo upload." }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/settings/logo", "Failed to process logo upload.")
   }
 }

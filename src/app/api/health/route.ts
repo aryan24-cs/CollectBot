@@ -49,14 +49,13 @@ export async function GET(request: NextRequest) {
         },
       }
     )
-  } catch (err: any) {
-    console.error("Health check execution crashed:", err)
+  } catch {
     return NextResponse.json(
       {
         status: "error",
         timestamp,
         services,
-        error: err.message || "Execution crashed",
+        error: "Service unavailable",
       },
       { status: 500 }
     )

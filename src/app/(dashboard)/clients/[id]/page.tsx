@@ -1,5 +1,7 @@
 "use client"
 
+import { useWorkspaceWrite } from "@/components/layout/WorkspaceData"
+
 import * as React from "react"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
@@ -51,6 +53,7 @@ interface ClientDetailsResponse {
 }
 
 export default function ClientDetailsPage() {
+  const write = useWorkspaceWrite()
   const router = useRouter()
   const params = useParams()
   const clientId = params.id as string
@@ -119,7 +122,7 @@ export default function ClientDetailsPage() {
   const handleDeleteClient = async () => {
     setIsDeleting(true)
     try {
-      const res = await fetch(`/api/clients/${clientId}`, {
+      const res = await write(`/api/clients/${clientId}`, {
         method: "DELETE",
       })
       const json = await res.json()
@@ -128,7 +131,6 @@ export default function ClientDetailsPage() {
       }
       toast.success("Client deleted successfully.")
       router.push("/clients")
-      router.refresh()
     } catch (err: any) {
       toast.error(err.message || "Could not delete client.")
     } finally {
@@ -140,7 +142,7 @@ export default function ClientDetailsPage() {
   const onEditSubmit = async (values: ClientFormValues) => {
     setIsSavingEdit(true)
     try {
-      const res = await fetch(`/api/clients/${clientId}`, {
+      const res = await write(`/api/clients/${clientId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(values),
@@ -185,7 +187,7 @@ export default function ClientDetailsPage() {
         <AlertCircle className="w-12 h-12 text-rose-500 mx-auto mb-4" />
         <h2 className="text-xl font-bold text-white mb-2">Client Not Found</h2>
         <p className="text-slate-400 text-sm mb-6">This client record may have been removed or does not exist.</p>
-        <Link href="/clients" className={buttonVariants({ variant: "default" })}>
+        <Link prefetch={false} href="/clients" className={buttonVariants({ variant: "default" })}>
           Back to Clients
         </Link>
       </div>
@@ -207,7 +209,7 @@ export default function ClientDetailsPage() {
       {/* Top action bar */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <Link
+          <Link prefetch={false}
             href="/clients"
             className={cn(
               buttonVariants({ variant: "ghost" }),
@@ -232,7 +234,7 @@ export default function ClientDetailsPage() {
 
         {/* Edit and delete controls */}
         <div className="flex gap-2.5 items-center">
-          <Link
+          <Link prefetch={false}
             href={`/invoices/new?clientId=${client.id}`}
             className={cn(
               buttonVariants({ variant: "outline" }),
@@ -617,7 +619,7 @@ export default function ClientDetailsPage() {
                     {invoices.map((inv) => (
                       <tr key={inv.id} className="hover:bg-slate-800/20 transition-colors">
                         <td className="px-5 py-3.5 font-mono text-indigo-400 font-semibold">
-                          <Link href={`/invoices/${inv.id}`} className="hover:underline">
+                          <Link prefetch={false} href={`/invoices/${inv.id}`} className="hover:underline">
                             {inv.invoice_number}
                           </Link>
                         </td>
@@ -675,7 +677,7 @@ export default function ClientDetailsPage() {
                     </div>
                     {log.message_content && (
                       <p className="text-[10px] text-slate-500 italic bg-slate-950/40 p-2 rounded border border-slate-800/60 truncate max-w-full">
-                        "{log.message_content}"
+                        &quot;{log.message_content}&quot;
                       </p>
                     )}
                   </div>

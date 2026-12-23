@@ -1,3 +1,5 @@
+import { pageRange, readWorkspace } from "@/lib/auth/readRequest"
+import { apiFailure } from "@/lib/apiFailure"
 import { NextRequest, NextResponse } from "next/server"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
 import { requireBusinessUser } from "@/lib/auth/checkRole"
@@ -8,11 +10,11 @@ export async function POST(request: NextRequest) {
   if (authErr) return authErr
 
   try {
-    const body = await request.json()
+    const body = await request.json().catch(() => null)
     const validation = clientSchema.safeParse(body)
 
     if (!validation.success) {
-      return NextResponse.json({ error: validation.error.format() }, { status: 400 })
+      return NextResponse.json({ error: validation.error.issues[0]?.message || "Invalid client details" }, { status: 400 })
     }
 
     const clientData = validation.data
@@ -71,98 +73,23 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json(client)
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Something went wrong" }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/clients")
   }
 }
 
-export async function GET(request: NextRequest) {
-  const { error: authErr, business } = await requireBusinessUser(request)
-  if (authErr) return authErr
-
-  try {
-    const searchParams = request.nextUrl.searchParams
-    const search = searchParams.get("search") || ""
-    const filter = searchParams.get("filter") || "all" // all, has_outstanding, overdue
-    const page = parseInt(searchParams.get("page") || "1")
-    const limit = parseInt(searchParams.get("limit") || "20")
-    const sortBy = searchParams.get("sortBy") || "name" // name, outstanding_amount, created_at
-    const sortOrder = searchParams.get("sortOrder") || "asc"
-
-    const offset = (page - 1) * limit
-
-    const supabase = getSupabaseServiceRoleClient()
-
-    let query = supabase
-      .from("clients")
-      .select("*")
-      .eq("business_id", business.id)
-
-    if (search) {
-      query = query.or(`name.ilike.%${search}%,phone.ilike.%${search}%,company_name.ilike.%${search}%`)
-    }
-
-    let { data: clients, error } = await query
-
-    if (error) throw error
-
-    if (!clients) clients = []
-
-    // Map clients with outstanding balance
-    let mappedClients = clients.map((client) => {
-      const invoiced = Number(client.total_invoiced) || 0
-      const paid = Number(client.total_paid) || 0
-      const outstanding = Math.max(0, invoiced - paid)
-      return {
-        ...client,
-        outstanding_amount: outstanding,
-      }
-    })
-
-    // Apply status filters
-    if (filter === "has_outstanding" || filter === "overdue") {
-      mappedClients = mappedClients.filter((c) => c.outstanding_amount > 0)
-    }
-
-    // Sort items
-    mappedClients.sort((a, b) => {
-      let comparison = 0
-      if (sortBy === "name") {
-        comparison = (a.name || "").localeCompare(b.name || "")
-      } else if (sortBy === "outstanding_amount") {
-        comparison = a.outstanding_amount - b.outstanding_amount
-      } else if (sortBy === "created_at") {
-        comparison = new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
-      }
-
-      return sortOrder === "asc" ? comparison : -comparison
-    })
-
-    // Calculate total summary sums across all clients of this business
-    let outstandingSum = 0
-    let paidSum = 0
-    for (const c of clients) {
-      const inv = Number(c.total_invoiced) || 0
-      const pd = Number(c.total_paid) || 0
-      outstandingSum += Math.max(0, inv - pd)
-      paidSum += pd
-    }
-
-    // Paginate
-    const totalCount = mappedClients.length
-    const paginatedClients = mappedClients.slice(offset, offset + limit)
-
-    return NextResponse.json({
-      clients: paginatedClients,
-      totalCount,
-      stats: {
-        totalClients: clients.length,
-        outstandingSum,
-        paidSum,
-      },
-    })
-  } catch (err: any) {
-    console.error("GET /api/clients error:", err)
-    return NextResponse.json({ error: err.message || "Something went wrong" }, { status: 500 })
+export function GET(request: NextRequest) {
+  const params = request.nextUrl.searchParams
+  const range = pageRange(params)
+  const filter = params.get("filter") || "all"
+  const sort = params.get("sortBy") || "name"
+  const direction = params.get("sortOrder") || "asc"
+  if (!range || !["all","has_outstanding","overdue"].includes(filter) ||
+      !["name","outstanding_amount","created_at"].includes(sort) || !["asc","desc"].includes(direction)) {
+    return NextResponse.json({error:"Invalid client filters"}, {status:400})
   }
+  return readWorkspace(request, "cb_client_page", {
+    ...range, p_filter: filter, p_sort: sort, p_direction: direction,
+    p_search: (params.get("search") || "").trim().slice(0,120),
+  })
 }

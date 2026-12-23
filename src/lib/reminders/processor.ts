@@ -1,37 +1,38 @@
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
-import {
-  sendFriendlyReminder,
-  sendNudgeReminder,
-  sendDueTodayReminder,
-  sendOverdueReminder,
-  sendFinalWarning,
-} from "../whatsapp/templates"
-import { sendReminderEmail } from "../email/send"
-import { transporter } from "../email/client"
+import { transporter } from "@/lib/email/client"
+import { sendReminderEmail } from "@/lib/email/send"
+import { reminderSchedule } from "./schedule"
 
-// Custom type mappings
-type ReminderType =
-  | "7_before"
-  | "3_before"
-  | "1_before"
-  | "due_day"
-  | "1_after"
-  | "3_after"
-  | "7_after"
-  | "14_after"
+type Database = ReturnType<typeof getSupabaseServiceRoleClient>
 
-interface ProcessingResult {
-  processedCount: number
-  sentCount: number
+// Claim before contacting SMTP. If the process crashes after SMTP acceptance,
+// the pending row prevents an automatic duplicate on the next cron invocation.
+async function dispatchOnce(db: Database, invoiceId: string, day: string,
+  audience: "owner" | "client", send: () => Promise<void>) {
+  const key = { invoice_id: invoiceId, dispatch_day: day, audience }
+  const { error } = await db.from("reminder_dispatches").insert(key)
+  if (error?.code === "23505") return "duplicate"
+  if (error) throw error
+  let state: "accepted" | "failed" = "accepted"
+  try {
+    await send()
+  } catch {
+    state = "failed"
+  }
+  const { error: saveError } = await db.from("reminder_dispatches").update({ state }).match(key)
+  if (saveError) throw saveError
+  return state
 }
 
 /**
  * Sweeps the database for unpaid invoices and dispatches scheduled notifications.
  */
-export async function processAllReminders(): Promise<ProcessingResult> {
-  const supabase: any = getSupabaseServiceRoleClient()
+export async function processAllReminders(now = new Date()) {
+  const supabase = getSupabaseServiceRoleClient()
   let processedCount = 0
   let sentCount = 0
+  let failedCount = 0
+  let ownerAlerts = 0
 
   // 1. Get current hour in India Standard Time (IST)
   const timeFormatter = new Intl.DateTimeFormat("en-US", {
@@ -39,7 +40,7 @@ export async function processAllReminders(): Promise<ProcessingResult> {
     hour: "numeric",
     hour12: false,
   })
-  const currentHour = parseInt(timeFormatter.format(new Date()), 10)
+  const currentHour = parseInt(timeFormatter.format(now), 10)
 
   // 2. Fetch all active invoices (unpaid, uncancelled, reminders not paused)
   const { data: invoices, error } = await supabase
@@ -52,19 +53,11 @@ export async function processAllReminders(): Promise<ProcessingResult> {
     .in("status", ["sent", "viewed", "overdue", "partial"])
     .eq("reminder_paused", false)
 
-  if (error) {
-    console.error("Failed to query reminders queue:", error.message)
-    throw error
-  }
-
-  const invoiceList: any[] = invoices || []
-  if (invoiceList.length === 0) {
-    console.log("No invoices require reminder check today.")
-    return { processedCount: 0, sentCount: 0 }
-  }
+  if (error) throw error
+  const invoiceList = invoices || []
 
   // Get current date in IST as YYYY-MM-DD
-  const todayISTString = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date())
+  const todayISTString = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(now)
   const today = new Date(todayISTString)
 
   console.log(`Processing reminders for ${invoiceList.length} invoices on date: ${todayISTString}`)
@@ -73,7 +66,10 @@ export async function processAllReminders(): Promise<ProcessingResult> {
     processedCount++
 
     // Fetch nested reminder settings
-    const rawSettings = invoice.business?.reminder_settings
+    const business = Array.isArray(invoice.business) ? invoice.business[0] : invoice.business
+    const client = Array.isArray(invoice.client) ? invoice.client[0] : invoice.client
+    if (!business || business.id !== invoice.business_id) continue
+    const rawSettings = business.reminder_settings
     const settings = Array.isArray(rawSettings) ? rawSettings[0] : rawSettings
 
     // 3. Quiet Hours check: respect business-level rules or default to 9 AM - 8 PM IST
@@ -81,7 +77,6 @@ export async function processAllReminders(): Promise<ProcessingResult> {
     const qEnd = settings?.quiet_hours_end ? parseInt(settings.quiet_hours_end.split(":")[0], 10) : 20
 
     if (currentHour < qStart || currentHour >= qEnd) {
-      console.log(`Skipping invoice ${invoice.invoice_number} — Outside business quiet hours window (${qStart}:00 - ${qEnd}:00)`)
       continue
     }
 
@@ -90,266 +85,64 @@ export async function processAllReminders(): Promise<ProcessingResult> {
     const diffMs = today.getTime() - dueDate.getTime()
     const daysDiff = Math.round(diffMs / (1000 * 60 * 60 * 24))
 
-    // Determine type
-    let reminderType: ReminderType | null = null
-    if (daysDiff === -7) reminderType = "7_before"
-    else if (daysDiff === -3) reminderType = "3_before"
-    else if (daysDiff === -1) reminderType = "1_before"
-    else if (daysDiff === 0) reminderType = "due_day"
-    else if (daysDiff === 1) reminderType = "1_after"
-    else if (daysDiff === 3) reminderType = "3_after"
-    else if (daysDiff === 7) reminderType = "7_after"
-    else if (daysDiff === 14) reminderType = "14_after"
+    const reminderType = reminderSchedule(settings, invoice.reminder_count).find(m => m.offset === daysDiff)?.type
+    const alertOwner = daysDiff === 14 && settings?.owner_overdue_alert && business.email
+    const alertClient = reminderType && client?.email && client.business_id === business.id && invoice.payment_link
+    if (!alertOwner && !alertClient) continue
 
-    if (!reminderType) {
-      // Not a scheduled reminder milestone
-      continue
-    }
+    const { data: latest, error: latestError } = await supabase.from("invoices")
+      .select("updated_at").eq("business_id", business.id).eq("id", invoice.id)
+      .in("status", ["sent", "viewed", "overdue", "partial"]).eq("reminder_paused", false).maybeSingle()
+    if (latestError) throw latestError
+    if (!latest || latest.updated_at !== invoice.updated_at) continue
 
-    // 5. Check if settings is toggled on for this reminder type
-    let isEnabled = true
-    if (settings) {
-      if (reminderType === "7_before") isEnabled = settings.reminder_7_before
-      else if (reminderType === "3_before") isEnabled = settings.reminder_3_before
-      else if (reminderType === "1_before") isEnabled = settings.reminder_1_before
-      else if (reminderType === "due_day") isEnabled = settings.reminder_due_day
-      else if (reminderType === "1_after") isEnabled = settings.reminder_1_after
-      else if (reminderType === "3_after") isEnabled = settings.reminder_3_after
-      else if (reminderType === "7_after") isEnabled = settings.reminder_7_after
-      else if (reminderType === "14_after") isEnabled = settings.reminder_14_after
-    }
-
-    if (!isEnabled) {
-      console.log(`Reminder milestone "${reminderType}" is disabled in settings for invoice ${invoice.invoice_number}`)
-      continue
-    }
-
-    // 6. Double Check: query logs to ensure this reminder type has not been sent today
-    const { data: existingLogs } = await supabase
-      .from("reminder_logs")
-      .select("id")
-      .eq("invoice_id", invoice.id)
-      .eq("message_type", reminderType)
-      .eq("status", "sent")
-      .gte("sent_at", `${todayISTString}T00:00:00.000Z`)
-      .lte("sent_at", `${todayISTString}T23:59:59.999Z`)
-
-    if (existingLogs && existingLogs.length > 0) {
-      console.log(`Reminder "${reminderType}" already dispatched today for invoice ${invoice.invoice_number}`)
-      continue
-    }
-
-    // Re-verify status from database immediately before dispatching to avoid race condition
-    const { data: latestInv } = await supabase
-      .from("invoices")
-      .select("status, reminder_paused")
-      .eq("id", invoice.id)
-      .maybeSingle()
-
-    if (!latestInv || latestInv.status === "paid" || latestInv.status === "cancelled" || latestInv.reminder_paused) {
-      console.log(`Skipping dispatch for invoice ${invoice.invoice_number} due to updated status/pause state.`)
-      continue
-    }
-
-    // 7. Dispatching notifications
-    const formattedAmount = `₹${Number(invoice.total).toLocaleString("en-IN")}`
-    const channelWhatsapp = false // Forced false to disable WhatsApp
-    const channelEmail = true // Forced true to ensure email delivery
-
-    // Track active sends
-    let didSend = false
-
-    // WhatsApp Dispatch
-    if (channelWhatsapp && invoice.client.phone) {
-      try {
-        let waResult
-        if (reminderType === "7_before" || reminderType === "3_before") {
-          waResult = await sendFriendlyReminder({
-            phone: invoice.client.phone,
-            clientName: invoice.client.name,
-            amount: formattedAmount,
-            businessName: invoice.business.name,
-            dueDate: invoice.due_date,
-            paymentLink: invoice.payment_link || "",
-          })
-        } else if (reminderType === "1_before") {
-          waResult = await sendNudgeReminder({
-            phone: invoice.client.phone,
-            clientName: invoice.client.name,
-            amount: formattedAmount,
-            businessName: invoice.business.name,
-            dueDate: invoice.due_date,
-            paymentLink: invoice.payment_link || "",
-          })
-        } else if (reminderType === "due_day") {
-          waResult = await sendDueTodayReminder({
-            phone: invoice.client.phone,
-            clientName: invoice.client.name,
-            amount: formattedAmount,
-            businessName: invoice.business.name,
-            paymentLink: invoice.payment_link || "",
-          })
-        } else if (reminderType === "1_after" || reminderType === "3_after") {
-          waResult = await sendOverdueReminder({
-            phone: invoice.client.phone,
-            clientName: invoice.client.name,
-            amount: formattedAmount,
-            businessName: invoice.business.name,
-            daysOverdue: Math.abs(daysDiff),
-            paymentLink: invoice.payment_link || "",
-          })
-        } else {
-          // 7_after and 14_after final warnings
-          waResult = await sendFinalWarning({
-            phone: invoice.client.phone,
-            clientName: invoice.client.name,
-            amount: formattedAmount,
-            businessName: invoice.business.name,
-            paymentLink: invoice.payment_link || "",
-          })
-        }
-
-        if (waResult?.success) {
-          didSend = true
-          await supabase.from("reminder_logs").insert({
-            invoice_id: invoice.id,
-            business_id: invoice.business.id,
-            client_id: invoice.client.id || null,
-            message_type: reminderType,
-            phone_or_email: invoice.client.phone || "",
-            channel: "whatsapp",
-            status: "sent",
-            message_content: `WhatsApp sent to +91${invoice.client.phone.slice(-10)}`,
-          })
-        } else {
-          await supabase.from("reminder_logs").insert({
-            invoice_id: invoice.id,
-            business_id: invoice.business.id,
-            client_id: invoice.client.id || null,
-            message_type: reminderType,
-            phone_or_email: invoice.client.phone || "",
-            channel: "whatsapp",
-            status: "failed",
-            error_message: waResult?.error || "Interakt API failed",
-          })
-        }
-      } catch (waErr: any) {
-        console.error(`WhatsApp cron dispatch failed for invoice ${invoice.invoice_number}:`, waErr)
-        await supabase.from("reminder_logs").insert({
-          invoice_id: invoice.id,
-          business_id: invoice.business.id,
-          client_id: invoice.client.id || null,
-          message_type: reminderType,
-          phone_or_email: invoice.client.phone || "",
-          channel: "whatsapp",
-          status: "failed",
-          error_message: waErr.message || "WhatsApp send crashed",
-        })
-      }
-    }
-
-    // Email Dispatch
-    if (channelEmail && invoice.client.email) {
-      try {
-        // Map scheduler type to email template options ('friendly' | 'nudge' | 'overdue')
-        let emailReminderType: "friendly" | "nudge" | "overdue" = "friendly"
-        if (reminderType === "1_before" || reminderType === "due_day") {
-          emailReminderType = "nudge"
-        } else if (
-          reminderType === "1_after" ||
-          reminderType === "3_after" ||
-          reminderType === "7_after" ||
-          reminderType === "14_after"
-        ) {
-          emailReminderType = "overdue"
-        }
-
-        await sendReminderEmail({
-          to: invoice.client.email,
-          businessName: invoice.business.name,
-          clientName: invoice.client.name,
-          invoiceNumber: invoice.invoice_number,
-          amount: formattedAmount,
-          dueDate: invoice.due_date,
-          paymentLink: invoice.payment_link || "",
-          reminderType: emailReminderType,
-          daysOverdue: Math.abs(daysDiff),
-        })
-
-        didSend = true
-        await supabase.from("reminder_logs").insert({
-          invoice_id: invoice.id,
-          business_id: invoice.business.id,
-          client_id: invoice.client.id || null,
-          message_type: reminderType,
-          phone_or_email: invoice.client.email,
-          channel: "email",
-          status: "sent",
-          message_content: `Email sent to ${invoice.client.email}`,
-        })
-      } catch (mailErr: any) {
-        console.error(`Email cron dispatch failed for invoice ${invoice.invoice_number}:`, mailErr)
-        await supabase.from("reminder_logs").insert({
-          invoice_id: invoice.id,
-          business_id: invoice.business.id,
-          client_id: invoice.client.id || null,
-          message_type: reminderType,
-          phone_or_email: invoice.client.email,
-          channel: "email",
-          status: "failed",
-          error_message: mailErr.message || "Resend dispatch crashed",
-        })
-      }
-    }
-
-    if (didSend) {
-      sentCount++
-      // Update invoice reminder count and shift to overdue status if due date has passed
-      const nextStatus = daysDiff > 0 && invoice.status !== "overdue" ? "overdue" : invoice.status
-      await supabase
-        .from("invoices")
-        .update({
-          reminder_count: (Number(invoice.reminder_count) || 0) + 1,
-          status: nextStatus,
-        })
-        .eq("id", invoice.id)
-    }
-
-    // 8. Escalation for 14 days overdue: Notify the business owner
-    if (reminderType === "14_after" && invoice.business.email) {
-      try {
+    const formattedAmount = `₹${Number(invoice.balance_due).toLocaleString("en-IN")}`
+    if (alertOwner) {
+      const result = await dispatchOnce(supabase, invoice.id, todayISTString, "owner", async () => {
         await transporter.sendMail({
-          from: FROM_EMAIL_FALLBACK(invoice.business.email),
-          to: invoice.business.email,
-          subject: `⚠️ URGENT: Invoice ${invoice.invoice_number} is 14 Days Overdue`,
-          html: `
-            <div style="font-family: sans-serif; padding: 20px; line-height: 1.5; color: #1e293b;">
-              <h2 style="color: #dc2626; margin-top: 0;">⚠️ Overdue Escalation</h2>
-              <p>Hello,</p>
-              <p>Invoice <strong>${invoice.invoice_number}</strong> to client <strong>${invoice.client.name}</strong> is now <strong>14 days overdue</strong>.</p>
-              <p><strong>Invoice Details:</strong></p>
-              <ul>
-                <li>Client: ${invoice.client.name}</li>
-                <li>Amount: ${formattedAmount}</li>
-                <li>Due Date: ${invoice.due_date}</li>
-              </ul>
-              <p>Consider following up with the client directly to resolve this outstanding balance.</p>
-              <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 20px 0;" />
-              <span style="font-size: 11px; color: #94a3b8;">Sent by CollectBot Reminder Engine.</span>
-            </div>
-          `,
+          from: process.env.SMTP_FROM_EMAIL || process.env.SMTP_USER,
+          to: business.email,
+          subject: "Invoice overdue by 14 days",
+          text: `Invoice ${invoice.invoice_number} was due on ${invoice.due_date}. Outstanding balance is ${formattedAmount}. Review the invoice in CollectBot.`,
         })
-        console.log(`Escalation alert dispatched to owner: ${invoice.business.email}`)
-      } catch (escErr) {
-        console.error("Failed to send 14_after owner alert:", escErr)
-      }
+      })
+      if (result === "accepted") ownerAlerts++
+      if (result === "failed") failedCount++
     }
+    if (!alertClient || !reminderType || !client) continue
+
+    // Include successful reminders sent before the dispatch table existed.
+    const { data: history, error: historyError } = await supabase.from("reminder_logs").select("id")
+      .eq("invoice_id", invoice.id).eq("message_type", reminderType).eq("status", "sent")
+      .gte("sent_at", `${todayISTString}T00:00:00.000+05:30`)
+      .lte("sent_at", `${todayISTString}T23:59:59.999+05:30`).limit(1)
+    if (historyError) throw historyError
+    if (history?.length) continue
+
+    const result = await dispatchOnce(supabase, invoice.id, todayISTString, "client", () => sendReminderEmail({
+      to: client.email, businessName: business.name, clientName: client.name,
+      invoiceNumber: invoice.invoice_number, amount: formattedAmount, dueDate: invoice.due_date,
+      paymentLink: invoice.payment_link, reminderType: daysDiff > 0 ? "overdue" : daysDiff === -1 ? "nudge" : "friendly",
+      daysOverdue: Math.max(0, daysDiff),
+    }))
+    if (result === "duplicate") continue
+    const { error: logError } = await supabase.from("reminder_logs").insert({
+      invoice_id: invoice.id, business_id: business.id, client_id: client.id,
+      message_type: reminderType, phone_or_email: client.email, channel: "email",
+      status: result === "accepted" ? "sent" : "failed",
+      error_message: result === "failed" ? "Email dispatch failed" : null,
+    })
+    if (logError) throw logError
+    if (result === "failed") {
+      failedCount++
+      continue
+    }
+    sentCount++
+    const { error: updateError } = await supabase.from("invoices").update({
+      reminder_count: Number(invoice.reminder_count || 0) + 1,
+      status: daysDiff > 0 && invoice.status !== "partial" ? "overdue" : invoice.status,
+    }).eq("business_id", business.id).eq("id", invoice.id).eq("updated_at", invoice.updated_at).select("id").single()
+    if (updateError) throw updateError
   }
-
-  return { processedCount, sentCount }
-}
-
-// Fallback sender function (replaces direct const to avoid initialization errors)
-function FROM_EMAIL_FALLBACK(ownerEmail: string) {
-  return process.env.RESEND_FROM_EMAIL || "CollectBot <onboarding@resend.dev>"
+  return { processedCount, sentCount, failedCount, ownerAlerts }
 }

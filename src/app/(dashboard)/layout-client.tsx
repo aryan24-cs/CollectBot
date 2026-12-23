@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { X, Menu } from "lucide-react"
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 import { useRouter } from "next/navigation"
 
 import ContextSidebar from "@/components/layout/ContextSidebar"
@@ -9,7 +9,7 @@ import TopBar from "@/components/layout/TopBar"
 import Header from "@/components/layout/Header"
 import MobileBottomNav from "@/components/layout/MobileBottomNav"
 import TopProgressBar from "@/components/layout/TopProgressBar"
-import { Button } from "@/components/ui/button"
+
 
 interface LayoutClientProps {
   business: {
@@ -31,14 +31,10 @@ export default function DashboardLayoutClient({
   const router = useRouter()
   const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false)
 
-  // Close mobile menu on path changes
-  React.useEffect(() => {
-    setIsMobileMenuOpen(false)
-  }, [])
-
   // Mount global keyboard shortcuts
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || document.querySelector('[role="dialog"]')) return
       const target = e.target as HTMLElement
       if (
         target.tagName === "INPUT" ||
@@ -57,7 +53,7 @@ export default function DashboardLayoutClient({
         e.preventDefault()
         router.push("/clients/new")
       } else if (e.key === "/") {
-        const searchInput = document.querySelector('input[placeholder*="searching" i]') as HTMLInputElement
+        const searchInput = document.querySelector('input[aria-label="Search invoices"]') as HTMLInputElement
         if (searchInput) {
           e.preventDefault()
           searchInput.focus()
@@ -71,6 +67,7 @@ export default function DashboardLayoutClient({
 
   return (
     <div className="min-h-screen bg-cream-100 text-ink-primary flex flex-col md:flex-row">
+      <a href="#workspace" className="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:bg-white focus:p-3">Skip to workspace</a>
       <TopProgressBar />
       {/* Sidebars - Desktop (Dual Sidebar layout) */}
       <div className="hidden md:flex flex-row shrink-0">
@@ -81,38 +78,25 @@ export default function DashboardLayoutClient({
       <Header onMenuClick={() => setIsMobileMenuOpen(true)} />
 
       {/* Mobile Context Sidebar Drawer (hidden on desktop) */}
-      {isMobileMenuOpen && (
-        <div className="fixed inset-0 z-50 md:hidden flex">
-          <div 
-            className="fixed inset-0 bg-black/20 backdrop-blur-sm"
-            onClick={() => setIsMobileMenuOpen(false)}
-          />
-          <div className="relative bg-cream-100 w-64 h-full shadow-floating animate-in slide-in-from-left duration-250 z-10 flex">
-            {/* Render ContextSidebar inside drawer */}
-            <div className="flex-1 flex flex-col pt-12 relative">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="absolute top-4 right-4 z-20 text-ink-secondary hover:text-ink-primary"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                <X className="w-5 h-5" />
-              </Button>
-              <ContextSidebar business={business} />
-            </div>
+      <Dialog open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
+        <DialogContent className="left-0 top-0 h-dvh w-[min(88vw,20rem)] translate-x-0 translate-y-0 rounded-none border-0 bg-cream-100 p-0 pt-12">
+          <DialogTitle className="sr-only">Workspace navigation</DialogTitle>
+          <DialogDescription className="sr-only">Choose a workspace or section</DialogDescription>
+          <div onClick={event => { if ((event.target as HTMLElement).closest("a")) setIsMobileMenuOpen(false) }}>
+            <ContextSidebar business={business} />
           </div>
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
 
       {/* Main Content Area */}
-      <div className="flex-grow min-h-screen flex flex-col md:pl-0 pt-16 md:pt-0 pb-16 md:pb-0">
+      <div className="flex-1 min-w-0 min-h-screen flex flex-col md:pl-0 pt-16 md:pt-0 pb-16 md:pb-0">
         {/* TopBar on Desktop */}
         <div className="hidden md:block">
-          <TopBar />
+          <TopBar userName={userName} />
         </div>
         
         {/* Main Body */}
-        <main className="flex-1 p-4 md:p-8 overflow-auto">
+        <main id="workspace" tabIndex={-1} className="min-w-0 flex-1 p-4 lg:p-8 overflow-auto">
           {children}
         </main>
       </div>

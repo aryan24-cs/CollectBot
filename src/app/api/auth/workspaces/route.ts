@@ -1,3 +1,4 @@
+import { apiFailure } from "@/lib/apiFailure"
 import { NextRequest, NextResponse } from "next/server"
 import getSupabaseServerClient from "@/lib/supabase/server"
 import { getUserWorkspaces, resolveActiveWorkspace } from "@/lib/auth/workspaces"
@@ -19,7 +20,6 @@ export async function GET(request: NextRequest) {
 
     const { activeWorkspace, allWorkspaces } = await resolveActiveWorkspace(
       user.id,
-      user.email || undefined,
       activeBusinessId
     )
 
@@ -30,11 +30,11 @@ export async function GET(request: NextRequest) {
       user: {
         id: user.id,
         email: user.email,
+        businessName: user.user_metadata?.business_name,
         name: user.user_metadata?.full_name || user.email?.split("@")[0] || "User",
       },
     })
-  } catch (err: any) {
-    console.error("GET /api/auth/workspaces error:", err)
-    return NextResponse.json({ error: err.message || "Failed to load workspaces" }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/auth/workspaces", "Failed to load workspaces")
   }
 }

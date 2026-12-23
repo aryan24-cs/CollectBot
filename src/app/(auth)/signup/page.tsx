@@ -1,5 +1,7 @@
 "use client"
 
+import Image from "next/image"
+
 import * as React from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -97,6 +99,7 @@ export default function SignupPage() {
         options: {
           data: {
             full_name: values.fullName,
+            business_name: values.businessName,
           },
         },
       })
@@ -109,15 +112,10 @@ export default function SignupPage() {
         throw new Error("Signup failed. Please try again.")
       }
 
-      // 2. Insert business record
-      const { error: bizError } = await supabase.from("businesses").insert({
-        user_id: authData.user.id,
-        name: values.businessName,
-        email: values.email,
-      })
-
-      if (bizError) {
-        throw new Error(`Auth successful, but business creation failed: ${bizError.message}`)
+      if (!authData.session) {
+        toast.success("Check your email to confirm your account, then sign in.")
+        router.replace("/login")
+        return
       }
 
       // Trigger welcome email dispatch in background
@@ -142,7 +140,7 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-cream-50 select-none">
+    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-cream-50 ">
       {/* LEFT PANEL (60% width) - Premium Cream Hero */}
       <div className="hidden lg:flex lg:col-span-7 flex-col justify-between p-16 bg-cream-100 border-r border-surface-border relative overflow-hidden">
         {/* Geometric overlay */}
@@ -150,19 +148,17 @@ export default function SignupPage() {
         
         {/* Logo */}
         <div className="relative z-10 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-dark flex items-center justify-center shadow-soft">
-            <span className="text-white font-extrabold text-lg font-display">C</span>
-          </div>
+          <Image src="/collectbot.png" alt="" width={44} height={44} priority />
           <span className="text-lg font-bold tracking-tight text-ink-black">CollectBot</span>
         </div>
 
         {/* Hero message */}
         <div className="relative z-10 my-auto max-w-lg space-y-6">
           <h1 className="text-5xl font-extrabold tracking-tight text-ink-black leading-tight">
-            Supercharge your business invoicing.
+            Bring your team together.
           </h1>
           <p className="text-ink-secondary text-base leading-relaxed">
-            Create professional GST-compliant invoices in 30 seconds, send automated WhatsApp reminders, and auto-reconcile payments with Indian payment gateways.
+            Track payments, manage client relationships and follow your team’s work from one place.
           </p>
           
           <div className="inline-flex items-center gap-2 bg-surface-white px-4 py-2.5 rounded-pill shadow-soft border border-surface-border mt-4">
@@ -177,10 +173,11 @@ export default function SignupPage() {
       </div>
 
       {/* RIGHT PANEL (40% width) - Modern White Signup Form */}
-      <div className="lg:col-span-5 flex items-center justify-center p-8 bg-surface-white overflow-y-auto">
+      <div className="lg:col-span-5 flex items-center justify-center px-6 py-10 sm:px-10 bg-surface-white overflow-y-auto">
         <div className="w-full max-w-md space-y-6 py-6">
+          <Link href="/" className="flex items-center gap-2 text-lg font-bold lg:hidden"><Image src="/collectbot.png" alt="" width={38} height={38} priority />CollectBot</Link>
           <div>
-            <h2 className="text-2xl font-bold tracking-tight text-ink-black">Get started today</h2>
+            <h2 className="text-3xl font-bold tracking-tight text-ink-black">Get started today</h2>
             <p className="text-xs text-ink-secondary mt-1 font-medium">Create a workspace to manage collections.</p>
           </div>
 
@@ -232,7 +229,7 @@ export default function SignupPage() {
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3.5">
               {error && (
-                <div className="p-3 rounded-button bg-danger-light border border-danger/20 text-danger-dark text-xs font-semibold">
+                <div role="alert" className="p-3 rounded-button bg-danger-light border border-danger/20 text-danger-dark text-xs font-semibold">
                   {error}
                 </div>
               )}
@@ -282,7 +279,7 @@ export default function SignupPage() {
                     <FormControl>
                       <Input
                         type="email"
-                        placeholder="john@example.com"
+                        autoComplete="email" placeholder="you@company.com"
                         {...field}
                       />
                     </FormControl>
@@ -300,6 +297,7 @@ export default function SignupPage() {
                     <FormControl>
                       <Input
                         type="password"
+                        autoComplete="new-password"
                         placeholder="••••••••"
                         {...field}
                       />
@@ -318,6 +316,7 @@ export default function SignupPage() {
                     <FormControl>
                       <Input
                         type="password"
+                        autoComplete="new-password"
                         placeholder="••••••••"
                         {...field}
                       />

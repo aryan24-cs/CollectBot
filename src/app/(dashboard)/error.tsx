@@ -42,7 +42,7 @@ export default function DashboardErrorBoundary({
           <RefreshCw className="w-4 h-4" />
           Try Again
         </Button>
-        <Link href="/dashboard">
+        <Link prefetch={false} href="/dashboard">
           <Button variant="outline" className="border-border text-ink-secondary hover:text-ink-primary flex items-center gap-2">
             <Home className="w-4 h-4" />
             Reload Workspace

@@ -1,5 +1,7 @@
 "use client"
 
+import { Snapshot, useWorkspaceQuery, useWorkspaceWrite, ReadFailure } from "@/components/layout/WorkspaceData"
+
 import * as React from "react"
 import { 
   BellRing, 
@@ -50,10 +52,10 @@ interface ReminderLog {
 }
 
 export default function RemindersPage() {
-  const [stats, setStats] = React.useState<RemindersStats | null>(null)
-  const [upcoming, setUpcoming] = React.useState<UpcomingReminder[]>([])
-  const [history, setHistory] = React.useState<ReminderLog[]>([])
-  const [isLoading, setIsLoading] = React.useState(true)
+  const result = useWorkspaceQuery<{stats: RemindersStats; upcoming: UpcomingReminder[]; history: ReminderLog[]}>("/api/reminders")
+  const {stats, upcoming = [], history = []} = result.data ?? {}
+  const write = useWorkspaceWrite()
+  const isLoading = result.isPending
   const [isRetrying, setIsRetrying] = React.useState<string | null>(null)
 
   // Filters state
@@ -61,31 +63,12 @@ export default function RemindersPage() {
   const [channelFilter, setChannelFilter] = React.useState("all")
   const [statusFilter, setStatusFilter] = React.useState("all")
 
-  const loadRemindersData = async () => {
-    try {
-      const res = await fetch("/api/reminders")
-      if (!res.ok) throw new Error("Failed to load reminders dashboard details")
-      const data = await res.json()
-      
-      setStats(data.stats)
-      setUpcoming(data.upcoming)
-      setHistory(data.history)
-    } catch (err: any) {
-      toast.error(err.message || "Could not fetch reminder records.")
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  React.useEffect(() => {
-    loadRemindersData()
-  }, [])
 
   const handleRetrySend = async (log: ReminderLog) => {
     setIsRetrying(log.id)
     const toastId = toast.loading(`Retrying reminder via ${log.channel}...`)
     try {
-      const res = await fetch(`/api/invoices/${log.invoice_id}/remind`, {
+      const res = await write(`/api/invoices/${log.invoice_id}/remind`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ channel: log.channel }),
@@ -94,7 +77,6 @@ export default function RemindersPage() {
       if (!res.ok) throw new Error(data.error || "Manual retry dispatch failed")
       
       toast.success("Reminder resent successfully!")
-      loadRemindersData()
     } catch (err: any) {
       toast.error(err.message || "Failed to trigger retry.")
     } finally {
@@ -106,14 +88,13 @@ export default function RemindersPage() {
   const handlePauseToggle = async (invoiceId: string, currentPaused: boolean) => {
     const toastId = toast.loading("Updating reminder automation state...")
     try {
-      const res = await fetch(`/api/invoices/${invoiceId}/status`, {
+      const res = await write(`/api/invoices/${invoiceId}/status`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ reminder_paused: !currentPaused }),
       })
       if (!res.ok) throw new Error("Failed to toggle reminder state")
       toast.success(!currentPaused ? "Reminders paused for invoice." : "Reminders active for invoice.")
-      loadRemindersData()
     } catch (err: any) {
       toast.error(err.message || "Could not toggle reminders.")
     } finally {
@@ -124,14 +105,13 @@ export default function RemindersPage() {
   const handleSendNow = async (invoiceId: string) => {
     const toastId = toast.loading("Dispatching manual reminder alerts...")
     try {
-      const res = await fetch(`/api/invoices/${invoiceId}/remind`, {
+      const res = await write(`/api/invoices/${invoiceId}/remind`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ channel: "both" }),
       })
       if (!res.ok) throw new Error("Manual reminder dispatch failed")
       toast.success("Reminder sent successfully via WhatsApp & Email!")
-      loadRemindersData()
     } catch (err: any) {
       toast.error(err.message || "Could not dispatch reminders.")
     } finally {
@@ -166,6 +146,8 @@ export default function RemindersPage() {
     }
   }
 
+
+  if (result.isLoadingError) return <ReadFailure retry={result.refetch} />
   if (isLoading) {
     return (
       <div className="min-h-[50vh] flex flex-col items-center justify-center text-ink-primary">
@@ -181,6 +163,7 @@ export default function RemindersPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-surface-border/50 pb-5">
         <div>
           <h1 className="text-3xl font-extrabold tracking-tight text-ink-black leading-tight">Reminders Hub</h1>
+          <Snapshot at={result.dataUpdatedAt} updating={result.isRefetching} />
           <p className="text-ink-secondary text-sm mt-1">Monitor scheduled queues, review log history, and handle notification retries.</p>
         </div>
       </div>
@@ -280,7 +263,7 @@ export default function RemindersPage() {
                 <p className="text-[9px] text-ink-secondary font-bold uppercase mt-1">Audit trail of email and WhatsApp notifications dispatched.</p>
               </div>
               <button
-                onClick={loadRemindersData}
+                onClick={() => void result.refetch()}
                 className="p-2 bg-cream-50 hover:bg-cream-100 border border-[#EEE9E4] rounded-lg text-ink-secondary hover:text-ink-primary transition-colors cursor-pointer"
                 title="Refresh logs"
               >

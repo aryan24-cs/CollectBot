@@ -119,7 +119,7 @@ export default function AdminBusinessesPage() {
         throw new Error(json.error || `Failed to delete business (Status ${res.status})`)
       }
       
-      toast.success("Business and user account deleted successfully.")
+      toast.success("Business deleted. The owner account was retained.")
       console.log("Delete trigger: Deletion successful. Querying fresh business list...");
       loadBusinesses()
     } catch (err: any) {

@@ -25,6 +25,7 @@ extraMetadata:
 
 publish:
   provider: github
+  channel: beta
   owner: aryan24-cs
   repo: CollectBot
   private: false

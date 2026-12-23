@@ -23,16 +23,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- Non-recursive employee business resolution function for RLS
-CREATE OR REPLACE FUNCTION get_employee_business_ids(p_user_id uuid)
-RETURNS SETOF uuid
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path = public
-AS $$
-  SELECT business_id FROM employees WHERE user_id = p_user_id;
-$$;
+
 
 -- ─────────────────────────────────────────────────────────
 -- 3. CORE SAAS & TENANT TABLES
@@ -879,6 +870,17 @@ DROP POLICY IF EXISTS "export_jobs_RLS" ON export_jobs;
 DROP POLICY IF EXISTS "client_portal_queries_RLS" ON client_portal_queries;
 
 -- Businesses Policy
+-- Non-recursive employee business resolution function for RLS
+CREATE OR REPLACE FUNCTION get_employee_business_ids(p_user_id uuid)
+RETURNS SETOF uuid
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT business_id FROM employees WHERE user_id = p_user_id;
+$$;
+
 CREATE POLICY "businesses_RLS" ON businesses FOR ALL USING (
   user_id = auth.uid()
   OR

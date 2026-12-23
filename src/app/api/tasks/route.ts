@@ -1,3 +1,5 @@
+import { apiFailure } from "@/lib/apiFailure"
+import { taskSchema, validAssignee } from "@/lib/auth/taskValidation"
 import { NextRequest, NextResponse } from "next/server"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
 import { requireBusinessUser } from "@/lib/auth/checkRole"
@@ -11,7 +13,7 @@ export async function GET(request: NextRequest) {
 
     let query = supabase
       .from("tasks")
-      .select("*")
+      .select("id, title, description, status, due_date, assignee_id, created_at")
       .eq("business_id", business.id)
 
     // For employees, show tasks assigned to them or unassigned
@@ -19,16 +21,19 @@ export async function GET(request: NextRequest) {
       query = query.or(`assignee_id.eq.${employee.id},assignee_id.is.null`)
     }
 
-    const { data: rawTasks, error: rawError } = await query.order("created_at", { ascending: false })
-
-    if (rawError) throw rawError
-
-    // Fetch active workspace employees for assignee mapping
-    const { data: employees } = await supabase
-      .from("employees")
-      .select("id, name")
-      .eq("business_id", business.id)
-      .eq("status", "active")
+    const [
+      { data: rawTasks, error: rawTasksError },
+      { data: employees, error: employeesError },
+    ] = await Promise.all([
+      query.order("created_at", { ascending: false }),
+      supabase
+        .from("employees")
+        .select("id, name")
+        .eq("business_id", business.id)
+        .eq("status", "active"),
+    ])
+    const readError = rawTasksError || employeesError
+    if (readError) throw readError
 
     const empMap = new Map((employees || []).map((e) => [e.id, e]))
     const tasks = (rawTasks || []).map((t) => ({
@@ -37,9 +42,8 @@ export async function GET(request: NextRequest) {
     }))
 
     return NextResponse.json({ tasks: tasks || [], employees: employees || [] })
-  } catch (err: any) {
-    console.error("GET /api/tasks error:", err)
-    return NextResponse.json({ error: err.message || "Failed to load tasks" }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/tasks", "Failed to load tasks")
   }
 }
 
@@ -48,7 +52,11 @@ export async function POST(request: NextRequest) {
   if (error) return error
 
   try {
-    const body = await request.json()
+    const result = taskSchema.safeParse(await request.json().catch(() => null))
+    if (!result.success || !Object.keys(result.data).length || !(await validAssignee(business.id, result.data.assignee_id))) {
+      return NextResponse.json({ error: "Check the task details and workspace assignee." }, { status: 400 })
+    }
+    const body = result.data
     const { title, description, status, due_date, assignee_id } = body
 
     if (!title) {
@@ -58,7 +66,7 @@ export async function POST(request: NextRequest) {
     const adminDb = getSupabaseServiceRoleClient()
 
     const validStatuses = ["todo", "in_progress", "completed"]
-    const taskStatus = validStatuses.includes(status) ? status : "todo"
+    const taskStatus = status && validStatuses.includes(status) ? status : "todo"
 
     const { data: task, error: insertError } = await adminDb
       .from("tasks")
@@ -84,8 +92,7 @@ export async function POST(request: NextRequest) {
     })
 
     return NextResponse.json({ success: true, task }, { status: 201 })
-  } catch (err: any) {
-    console.error("POST /api/tasks error:", err)
-    return NextResponse.json({ error: err.message || "Failed to create task" }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/tasks", "Failed to create task")
   }
 }

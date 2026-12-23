@@ -71,7 +71,7 @@ function JoinWorkspaceForm() {
         throw new Error(data.error || "Failed to complete workspace registration")
       }
 
-      toast.success("Account activated successfully! You can now log in.")
+      toast.success("Check your email to confirm your account, then sign in.")
       router.push("/login")
     } catch (err: any) {
       toast.error(err.message || "An error occurred during registration.")

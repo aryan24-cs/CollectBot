@@ -1,5 +1,7 @@
 "use client"
 
+import { useWorkspaceWrite } from "@/components/layout/WorkspaceData"
+
 import * as React from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -31,6 +33,7 @@ import { clientSchema, type ClientFormValues } from "@/lib/validations/client"
 import { cn } from "@/lib/utils"
 
 export default function NewClientPage() {
+  const write = useWorkspaceWrite()
   const router = useRouter()
   const [isLoading, setIsLoading] = React.useState(false)
   const [isCustomTerms, setIsCustomTerms] = React.useState(false)
@@ -60,7 +63,7 @@ export default function NewClientPage() {
   const onSubmit = async (values: ClientFormValues) => {
     setIsLoading(true)
     try {
-      const res = await fetch("/api/clients", {
+      const res = await write("/api/clients", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(values),
@@ -74,7 +77,6 @@ export default function NewClientPage() {
 
       toast.success(`Client "${values.name}" was successfully registered.`)
       router.push("/clients")
-      router.refresh()
     } catch (err: any) {
       toast.error(err.message || "An error occurred while creating client.")
     } finally {
@@ -102,7 +104,7 @@ export default function NewClientPage() {
     <div className="select-none">
       {/* Page Header */}
       <div className="mb-8">
-        <Link
+        <Link prefetch={false}
           href="/clients"
           className="inline-flex items-center gap-1.5 text-ink-secondary hover:text-ink-primary text-xs font-semibold mb-4 transition-colors group"
         >

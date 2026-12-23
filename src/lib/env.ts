@@ -12,6 +12,7 @@ const optionalEnvVars = [
   "SMTP_PORT",
   "SMTP_USER",
   "SMTP_PASS",
+  "DESKTOP_TICKET_ENCRYPTION_KEY",
   "INTERAKT_API_KEY",
   "CRON_SECRET",
 ]
@@ -33,13 +34,13 @@ export function validateEnv() {
   })
 
   if (missingRequired.length > 0) {
-    const errorMsg = `⚠️ WARNING: Required core environment variables are missing:\n${missingRequired.join("\n")}\n\nFalling back to configured project defaults.`
+    const errorMsg = `⚠️ WARNING: Required core environment variables are missing:\n${missingRequired.join("\n")}\n\nAffected requests will fail.`
     console.error(errorMsg)
   } else {
     console.log("✅ Core Launch Readiness: Supabase environment variables validated successfully.")
   }
 
   if (missingOptional.length > 0) {
-    console.warn(`ℹ️ Optional provider services not configured: ${missingOptional.join(", ")}. Related features will run in fallback mode.`)
+    console.warn(`ℹ️ Optional provider services not configured: ${missingOptional.join(", ")}. Check dependent features before deployment.`)
   }
 }

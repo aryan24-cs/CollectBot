@@ -1,3 +1,5 @@
+import { apiFailure } from "@/lib/apiFailure"
+import { z } from "zod"
 import { NextRequest, NextResponse } from "next/server"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
 import { requireBusinessUser } from "@/lib/auth/checkRole"
@@ -10,19 +12,22 @@ export async function GET(request: NextRequest) {
     const supabase = getSupabaseServiceRoleClient()
 
     // 1. Fetch expenses for this business
-    const { data: rawExpenses, error: rawError } = await supabase
-      .from("expenses")
-      .select("*")
-      .eq("business_id", business.id)
-      .order("date", { ascending: false })
-
-    if (rawError) throw rawError
-
-    // 2. Fetch employees for creator mapping
-    const { data: employees } = await supabase
-      .from("employees")
-      .select("id, name, email")
-      .eq("business_id", business.id)
+    const [
+      { data: rawExpenses, error: rawExpensesError },
+      { data: employees, error: employeesError },
+    ] = await Promise.all([
+      supabase
+        .from("expenses")
+        .select("id, category, amount, date, description, status, creator_id, created_at")
+        .eq("business_id", business.id)
+        .order("date", { ascending: false }),
+      supabase
+        .from("employees")
+        .select("id, name, email")
+        .eq("business_id", business.id),
+    ])
+    const readError = rawExpensesError || employeesError
+    if (readError) throw readError
 
     const empMap = new Map((employees || []).map((e) => [e.id, e]))
     const expenses = (rawExpenses || []).map((exp) => {
@@ -35,9 +40,8 @@ export async function GET(request: NextRequest) {
     })
 
     return NextResponse.json(expenses || [])
-  } catch (err: any) {
-    console.error("GET /api/expenses error:", err)
-    return NextResponse.json({ error: err.message || "Failed to load expenses" }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/expenses", "Failed to load expenses")
   }
 }
 
@@ -46,59 +50,19 @@ export async function POST(request: NextRequest) {
   if (error) return error
 
   try {
-    const body = await request.json()
-    const { category, amount, date, description } = body
-
-    if (!category || !amount || !date) {
-      return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
-    }
-
-    const adminDb = getSupabaseServiceRoleClient()
-
-    // If logged by Owner, it's auto-approved. If employee, it starts as pending.
-    const isOwner = !employee
-    const status = isOwner ? "approved" : "pending"
-
-    const { data: expense, error: insertError } = await adminDb
-      .from("expenses")
-      .insert({
-        business_id: business.id,
-        creator_id: employee?.id || null,
-        category,
-        amount: Number(amount),
-        date,
-        description: description || null,
-        status,
-      })
-      .select()
-      .single()
-
-    if (insertError) throw insertError
-
-    // If employee logged it, register an approval request
-    if (!isOwner && employee) {
-      await adminDb
-        .from("approval_requests")
-        .insert({
-          business_id: business.id,
-          requester_id: employee.id,
-          entity_type: "expense",
-          entity_id: expense.id,
-          status: "pending",
-        })
-    }
-
-    // Log activity
-    await adminDb.from("activity_logs").insert({
-      business_id: business.id,
-      type: "expense_created",
-      description: `Expense of ₹${Number(amount).toLocaleString("en-IN")} logged under ${category}.`,
-      metadata: { expense_id: expense.id, status },
+    const body = await request.json().catch(() => null)
+    const parsed = z.object({
+      category: z.string().trim().min(1).max(120),
+      amount: z.union([z.number(), z.string()]).refine(v => /^\d{1,12}(\.\d{1,2})?$/.test(String(v)) && Number(v) > 0),
+      date: z.iso.date(), description: z.string().max(4000).nullish(),
+    }).safeParse(body)
+    if (!parsed.success) return NextResponse.json({ error: "Enter a category, valid date and positive amount with up to two decimals." }, { status: 400 })
+    const { data: expense, error: insertError } = await getSupabaseServiceRoleClient().rpc("cb_expense", {
+      p_business: business.id, p_creator: employee?.id ?? null, p_data: parsed.data,
     })
-
+    if (insertError || !expense) throw new Error("Could not save expense and approval")
     return NextResponse.json({ success: true, expense }, { status: 201 })
-  } catch (err: any) {
-    console.error("POST /api/expenses error:", err)
-    return NextResponse.json({ error: err.message || "Failed to create expense" }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/expenses", "Failed to create expense")
   }
 }

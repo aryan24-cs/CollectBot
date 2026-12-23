@@ -1,5 +1,6 @@
+import { apiFailure } from "@/lib/apiFailure"
 import { NextRequest, NextResponse } from "next/server"
-import { razorpay } from "@/lib/razorpay/client"
+import { workspaceGateway } from "@/lib/razorpay/workspace"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
 import crypto from "crypto"
 
@@ -15,7 +16,9 @@ export async function POST(request: NextRequest) {
       invoice_id 
     } = body
 
-    if (!razorpay_payment_id || !invoice_id) {
+    if (!invoice_id || typeof razorpay_payment_id !== "string" || !/^pay_[a-zA-Z0-9]+$/.test(razorpay_payment_id)
+      || typeof razorpay_signature !== "string" || !/^[a-f0-9]{64}$/.test(razorpay_signature)
+      || !razorpay_payment_link_id || razorpay_payment_link_status !== "paid") {
       return NextResponse.json({ error: "Missing required verification fields." }, { status: 400 })
     }
 
@@ -24,51 +27,30 @@ export async function POST(request: NextRequest) {
     // 1. Fetch Invoice
     const { data: invoice } = await supabase
       .from("invoices")
-      .select("total, status")
+      .select("balance_due, business_id, payment_link_id")
+      .in("status", ["sent", "viewed", "partial", "overdue"])
       .eq("id", invoice_id)
       .maybeSingle()
 
-    if (!invoice) {
+    if (!invoice || invoice.payment_link_id !== razorpay_payment_link_id) {
       return NextResponse.json({ error: "Invoice not found." }, { status: 404 })
     }
 
-    // 2. Fetch payment details from Razorpay API
-    let payment
-    try {
-      payment = await razorpay.payments.fetch(razorpay_payment_id)
-    } catch (err: any) {
-      console.error("Failed to fetch payment details from Razorpay:", err)
-      return NextResponse.json({ verified: false, error: "Payment not found on Razorpay." })
+    const { client, secret } = await workspaceGateway(invoice.business_id)
+    const reference = razorpay_payment_link_reference_id || ""
+    const expected = crypto.createHmac("sha256", secret)
+      .update(`${invoice.payment_link_id}|${reference}|paid|${razorpay_payment_id}`).digest()
+    if (!crypto.timingSafeEqual(Buffer.from(razorpay_signature, "hex"), expected)) {
+      return NextResponse.json({ verified: false }, { status: 401 })
     }
 
-    // 3. Confirm amount matches invoice amount (Razorpay amount is in paise)
-    const expectedAmountPaise = Math.round(Number(invoice.total) * 100)
-    const isAmountMatch = Number(payment.amount) === expectedAmountPaise
+    const payment = await client.payments.fetch(razorpay_payment_id)
+    const isVerified = payment.status === "captured" && payment.currency === "INR"
+      && Number(payment.amount) === Math.round(Number(invoice.balance_due) * 100)
+      && payment.id === razorpay_payment_id
+      && (!payment.notes?.invoice_id || payment.notes.invoice_id === invoice_id)
 
-    // 4. Verify notes link
-    const isInvoiceMatch = payment.notes?.invoice_id === invoice_id
-
-    // 5. Check payment status is successful
-    const isSuccessStatus = ["captured", "authorized"].includes(payment.status)
-
-    // Optional: Signature verification if details are available
-    let isSignatureValid = true
-    if (razorpay_signature && razorpay_payment_link_id && razorpay_payment_link_status) {
-      const refId = razorpay_payment_link_reference_id || ""
-      const signString = `${razorpay_payment_link_id}|${refId}|${razorpay_payment_link_status}|${razorpay_payment_id}`
-      const expectedSignature = crypto
-        .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET!)
-        .update(signString)
-        .digest("hex")
-      
-      isSignatureValid = crypto.timingSafeEqual(
-        Buffer.from(razorpay_signature, "utf-8"),
-        Buffer.from(expectedSignature, "utf-8")
-      )
-    }
-
-    const isVerified = isAmountMatch && isInvoiceMatch && isSuccessStatus && isSignatureValid
-
+    if (!isVerified) return NextResponse.json({ verified: false }, { status: 422 })
     return NextResponse.json({ 
       verified: isVerified,
       details: {
@@ -77,7 +59,7 @@ export async function POST(request: NextRequest) {
         method: payment.method,
       }
     })
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Verification failed." }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/payments/verify", "Verification failed.")
   }
 }

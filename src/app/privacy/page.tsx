@@ -22,7 +22,7 @@ export default function PrivacyPolicyPage() {
 
         <div className="space-y-4 text-xs text-slate-300 leading-relaxed">
           <p>
-            CollectBot ("we", "our", or "us") is committed to protecting your privacy. This Privacy Policy explains how your personal information is collected, used, and disclosed by CollectBot.
+            CollectBot (&quot;we&quot;, &quot;our&quot;, or &quot;us&quot;) is committed to protecting your privacy. This Privacy Policy explains how your personal information is collected, used, and disclosed by CollectBot.
           </p>
 
           <h3 className="text-sm font-bold text-white pt-2">1. Information We Collect</h3>

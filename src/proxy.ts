@@ -1,3 +1,5 @@
+import { guardedReads } from "@/lib/auth/guardedReads"
+import { publicSupabaseConfig } from "@/lib/supabase/config"
 import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
@@ -15,18 +17,18 @@ export async function proxy(request: NextRequest) {
     if (!orig) return true
     try {
       const url = new URL(orig)
-      const allowedHosts = ["localhost", "127.0.0.1", "collectbot.vercel.app", "collectbot.in", "www.collectbot.in"]
-      if (process.env.NEXT_PUBLIC_APP_URL) {
-        try {
-          allowedHosts.push(new URL(process.env.NEXT_PUBLIC_APP_URL).hostname)
-        } catch (_) {}
-      }
-      return allowedHosts.some((h) => url.hostname === h || url.hostname.endsWith("." + h))
-    } catch (_) {
+      if (process.env.NODE_ENV !== "production" && ["localhost", "127.0.0.1"].includes(url.hostname)) return true
+      const allowed = ["https://collectbot.vercel.app", "https://collectbot.in", "https://www.collectbot.in"]
+      if (process.env.NEXT_PUBLIC_APP_URL) allowed.push(new URL(process.env.NEXT_PUBLIC_APP_URL).origin)
+      return url.protocol === "https:" && allowed.includes(url.origin)
+    } catch {
       return false
     }
   }
 
+  if (isApiRoute && !["GET", "HEAD"].includes(request.method) && !isAllowedOrigin(origin)) {
+    return NextResponse.json({ error: "Origin denied" }, { status: 403 })
+  }
   if (isApiRoute && request.method === "OPTIONS") {
     if (origin && !isAllowedOrigin(origin)) {
       return new NextResponse(null, { status: 403 })
@@ -45,16 +47,16 @@ export async function proxy(request: NextRequest) {
   // ─────────────────────────────────────────
   // 1. PUBLIC ROUTES (Zero-Overhead Bypass)
   // ─────────────────────────────────────────
-  const publicRoutes = ["/", "/pricing", "/about", "/contact", "/privacy", "/refund", "/terms"]
+  const publicRoutes = ["/", "/join", "/forgot-password", "/pricing", "/about", "/contact", "/privacy", "/refund", "/terms"]
   const publicPrefixes = [
     "/pay/",
     "/api/pay/",
     "/api/payments/verify",
     "/api/payments/create-order",
     "/api/webhooks/",
-    "/api/health/",
+    "/api/health",
     "/api/auth/callback",
-    "/api/auth/route-user",
+    "/api/cron/",
     "/api/auth/desktop",
     "/api/employees/join",
   ]
@@ -63,8 +65,10 @@ export async function proxy(request: NextRequest) {
     publicRoutes.includes(path) ||
     publicPrefixes.some((prefix) => path.startsWith(prefix))
 
-  if (isPublic) {
-    return NextResponse.next()
+  if (isPublic || (request.method === "GET" && guardedReads.has(path))) {
+    const pass = NextResponse.next()
+    if (isApiRoute || path.startsWith("/pay/")) pass.headers.set("Cache-Control", "private, no-store")
+    return pass
   }
 
   // ─────────────────────────────────────────
@@ -75,10 +79,10 @@ export async function proxy(request: NextRequest) {
   const isSelectWorkspaceRoute = path === "/select-workspace"
 
   const response = NextResponse.next()
+  response.headers.set("Cache-Control", "private, no-store")
 
   try {
-    const rawUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").trim().replace(/^["']|["']$/g, "") || "https://faoetyzqzqqtwatflefk.supabase.co"
-    const rawKey = (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "").trim().replace(/^["']|["']$/g, "") || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZhb2V0eXpxenFxdHdhdGZsZWZrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM1NjUxMTYsImV4cCI6MjA5OTE0MTExNn0.iXGvbxN7wz0UgkkBU48uPxRmskJ6QpKBjsH_7YcUA18"
+    const { rawUrl, rawKey } = publicSupabaseConfig()
 
     const supabase = createServerClient(rawUrl, rawKey, {
       cookies: {
@@ -107,34 +111,27 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(new URL("/login", request.url))
     }
 
-    // ─────────────────────────────────────────
-    // 3. API ROUTE FAST PATH (0.01ms Execution)
-    // ─────────────────────────────────────────
-    // Authenticated API requests pass directly to their route handlers,
-    // which execute requireBusinessUser() / verifyAdminAccess() with cached scopes.
-    if (isApiRoute) {
+    if (isApiRoute || path === "/reset-password") {
       return response
     }
 
     // ─────────────────────────────────────────
     // 4. SUPER ADMIN FAST PATH
     // ─────────────────────────────────────────
-    const isSuperAdminEmail = user.email === "aryan.nda.2163@gmail.com"
-    if (isSuperAdminEmail) {
-      if (path.startsWith("/admin")) return response
-      if (isAuthRoute) return NextResponse.redirect(new URL("/admin/overview", request.url))
+    if (path.startsWith("/admin")) return response // admin layout enforces active membership
+    if (isAuthRoute || path === "/onboarding") {
+      const { data: admin } = await getSupabaseServiceRoleClient().from("admin_users")
+        .select("id").eq("user_id", user.id).eq("is_active", true).maybeSingle()
+      if (admin) return NextResponse.redirect(new URL("/admin/overview", request.url))
     }
 
     // ─────────────────────────────────────────
     // 5. RESOLVE USER WORKSPACES FOR PAGE ROUTING
     // ─────────────────────────────────────────
-    const workspaces = await getUserWorkspaces(user.id, user.email || undefined)
+    const workspaces = await getUserWorkspaces(user.id)
 
     // User has 0 workspaces -> Force Onboarding
     if (workspaces.length === 0) {
-      if (isSuperAdminEmail) {
-        return NextResponse.redirect(new URL("/admin/overview", request.url))
-      }
       if (path === "/onboarding") {
         return response
       }
@@ -184,7 +181,8 @@ export async function proxy(request: NextRequest) {
     // ─────────────────────────────────────────
     // 7. DEPARTMENT SCOPE SECURITY ENFORCEMENT
     // ─────────────────────────────────────────
-    const financePaths = ["/invoices", "/expenses", "/approvals", "/reminders", "/settings/gateways", "/settings/exports"]
+    if (path === "/dashboard" && userRole !== "OWNER") return NextResponse.redirect(new URL(targetDashboard, request.url))
+    const financePaths = ["/dashboard/finance", "/invoices", "/expenses", "/approvals", "/reminders", "/settings/gateways", "/settings/exports"]
     const salesPaths = ["/dashboard/sales"]
     const marketingPaths = ["/dashboard/marketing"]
 
@@ -209,12 +207,11 @@ export async function proxy(request: NextRequest) {
     if (isApiRoute) {
       return NextResponse.json({ error: "Internal middleware error" }, { status: 500 })
     }
-    return response
+    return new NextResponse("Workspace temporarily unavailable. Please retry.", { status: 503 })
   }
 }
 
-export default proxy
-export const middleware = proxy
+
 
 export const config = {
   matcher: [

@@ -14,8 +14,9 @@ export default function TopProgressBar() {
 
   React.useEffect(() => {
     const handleAnchorClick = (e: MouseEvent) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
       const target = (e.target as HTMLElement).closest("a")
-      if (target && target.href && target.href.startsWith(window.location.origin)) {
+      if (target && target.href && target.origin === window.location.origin && (!target.target || target.target === "_self") && !target.hasAttribute("download")) {
         const url = new URL(target.href)
         if (url.pathname !== window.location.pathname) {
           setIsNavigating(true)

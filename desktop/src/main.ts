@@ -1,321 +1,229 @@
-import { app, BrowserWindow, session, Notification, dialog } from "electron"
+import { app, BrowserWindow, session, Notification, dialog, screen, nativeImage, Menu } from "electron"
 import path from "node:path"
-import { configureSecurity, verifyAndConsumeAuthState } from "./security"
+import fs from "node:fs"
+import { createHash } from "node:crypto"
+import { configureSecurity, consumeAuthVerifier } from "./security"
 import { createAppMenu } from "./menu"
-import { initAutoUpdater, isCriticalFinancialRoute } from "./updater"
+import { initAutoUpdater, isCriticalFinancialRoute, getUpdateChannel } from "./updater"
+import { log, clean } from "./diagnostics"
 
-// Define application target origins
-const PROD_URL = "https://collectbot.vercel.app"
-const DEV_URL = process.env.DESKTOP_DEV_URL || "http://localhost:3000"
-
-const isDev =
-  process.env.NODE_ENV === "development" ||
-  process.env.COLLECTBOT_DESKTOP_ENV === "development"
-
-// Resolve target URL safely
-const targetUrl = isDev ? DEV_URL : PROD_URL
-
+const isDev = !app.isPackaged && (process.env.NODE_ENV === "development" || process.env.COLLECTBOT_DESKTOP_ENV === "development")
+const targetUrl = isDev ? process.env.DESKTOP_DEV_URL || "http://localhost:3000" : "https://collectbot.vercel.app"
+const preload = path.join(__dirname, "preload.js")
+const offline = path.join(__dirname, "../assets/offline.html")
 let mainWindow: BrowserWindow | null = null
-let persistentSession: Electron.Session | null = null
+let persistentSession: Electron.Session
+let pendingLink: string | undefined
+let exiting = false
+let updaterStarted = false
 
-// ─────────────────────────────────────────────────────────────
-// Windows Protocol Registration (collectbot://)
-// ─────────────────────────────────────────────────────────────
-if (process.defaultApp) {
-  if (process.argv.length >= 2) {
-    app.setAsDefaultProtocolClient("collectbot", process.execPath, [path.resolve(process.argv[1])])
+function fatal(error: unknown) {
+  if (exiting) return
+  exiting = true
+  log("fatal", error)
+  try {
+    dialog.showErrorBox("CollectBot Initialization Failure",
+      clean(error instanceof Error ? error.message : "Unexpected startup error") +
+      "\nPlease relaunch CollectBot. If this continues, check %APPDATA%\\CollectBot\\logs\\desktop.log.")
+  } finally {
+    app.exit(1)
   }
-} else {
-  app.setAsDefaultProtocolClient("collectbot")
+}
+process.on("unhandledRejection", fatal)
+process.on("uncaughtException", fatal)
+
+function boundsFile() {
+  return path.join(app.getPath("userData"), "window.json")
 }
 
-// ─────────────────────────────────────────────────────────────
-// Deep-Link Protocol Handler (OAuth Callback)
-// ─────────────────────────────────────────────────────────────
-async function handleDeepLink(rawUrl: string) {
-  // Redact raw ticket and sensitive tokens from console logging
+function initialBounds() {
+  const area = screen.getPrimaryDisplay().workArea
   try {
-    const sanitizedUrl = new URL(rawUrl)
-    if (sanitizedUrl.searchParams.has("ticket")) {
-      sanitizedUrl.searchParams.set("ticket", "[REDACTED]")
-    }
-    console.log(`[CollectBot DeepLink] Received protocol invocation: ${sanitizedUrl.toString()}`)
-  } catch {
-    console.log("[CollectBot DeepLink] Received protocol invocation (url parsing failed)")
-  }
-
-  try {
-    const parsed = new URL(rawUrl)
-
-    if (parsed.protocol !== "collectbot:") {
-      console.warn(`[CollectBot DeepLink] Rejected invalid protocol: ${parsed.protocol}`)
-      return
-    }
-
-    // Expected shape: collectbot://auth/callback?ticket=...&state=...
-    const isAuthCallback =
-      parsed.hostname === "auth" &&
-      (parsed.pathname === "/callback" || parsed.pathname === "//callback" || parsed.pathname === "")
-
-    if (!isAuthCallback) {
-      console.warn(`[CollectBot DeepLink] Disallowed deep-link path: ${parsed.hostname}${parsed.pathname}`)
-      return
-    }
-
-    const ticket = parsed.searchParams.get("ticket")
-    const state = parsed.searchParams.get("state")
-
-    if (!ticket || !state) {
-      console.warn("[CollectBot DeepLink] Missing ticket or state parameters in callback URL.")
-      return
-    }
-
-    // Verify state nonce against in-memory registry (CSRF & Transaction Binding)
-    const isStateValid = verifyAndConsumeAuthState(state)
-    if (!isStateValid) {
-      console.error("[CollectBot DeepLink] Invalid, expired, or unprompted OAuth state nonce.")
-      if (Notification.isSupported()) {
-        new Notification({
-          title: "Sign-In Failed",
-          body: "Authentication session expired or security verification failed. Please try again.",
-          icon: path.join(__dirname, "../assets/icon.ico"),
-        }).show()
+    if (fs.existsSync(boundsFile())) {
+      const { x, y, width, height, maximized } = JSON.parse(fs.readFileSync(boundsFile(), "utf8"))
+      if ([x, y, width, height].every(Number.isSafeInteger) && width >= 600 && height >= 400 &&
+          screen.getAllDisplays().some(({ workArea: a }) => x >= a.x && y >= a.y &&
+            x + width <= a.x + a.width && y + height <= a.y + a.height)) {
+        return { x, y, width, height, maximized: maximized === true }
       }
-      return
     }
+  } catch (error) { log("bounds-invalid", error) }
+  return { width: Math.min(1366, area.width), height: Math.min(868, area.height), maximized: true }
+}
 
-    // Exchange one-time ticket with Next.js backend
-    console.log("[CollectBot DeepLink] Exchanging one-time authentication ticket with backend...")
-    const exchangeEndpoint = `${targetUrl}/api/auth/desktop/exchange`
-    const exchangeRes = await fetch(exchangeEndpoint, {
-      method: "POST",
+async function handleDeepLink(raw: string) {
+  try {
+    const url = new URL(raw)
+    if (url.protocol !== "collectbot:" || url.host !== "auth" || url.pathname !== "/callback" || url.username || url.password) return
+    const ticket = url.searchParams.get("ticket") || ""
+    const state = url.searchParams.get("state") || ""
+    const verifier = /^[a-f0-9]{64}$/.test(ticket) && consumeAuthVerifier(state)
+    if (!verifier) throw new Error("Sign-in request expired or unsolicited")
+    const res = await fetch(targetUrl + "/api/auth/desktop/exchange", {
+      method: "POST", redirect: "error", signal: AbortSignal.timeout(15000),
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ticket }),
+      body: JSON.stringify({ ticket, verifier }),
     })
-
-    if (!exchangeRes.ok) {
-      const errData = await exchangeRes.json().catch(() => ({}))
-      console.error("[CollectBot DeepLink] Ticket exchange failed:", errData.error || exchangeRes.statusText)
-      return
+    if (!res.ok) throw new Error("Ticket exchange returned " + res.status)
+    const data = await res.json()
+    const dest = new URL(data.destination || "/dashboard", targetUrl)
+    if (dest.origin !== new URL(targetUrl).origin) throw new Error("Invalid sign-in destination")
+    const cookies = data.cookies ?? [data.supabaseCookie]
+    if (!Array.isArray(cookies) || !cookies.length || !cookies.every(c => c && /^sb-[\w-]+-auth-token(?:\.\d+)?$/.test(c.name) && typeof c.value === "string")) {
+      throw new Error("Missing session cookies")
     }
-
-    const exchangeData = await exchangeRes.json()
-    console.log("[CollectBot DeepLink] Ticket exchanged successfully. Establishing session...")
-
-    // Inject session cookies into persistent Chromium partition
-    if (persistentSession) {
-      const cookieUrl = targetUrl
-
-      if (exchangeData.supabaseCookie) {
-        await persistentSession.cookies.set({
-          url: cookieUrl,
-          name: exchangeData.supabaseCookie.name,
-          value: exchangeData.supabaseCookie.value,
-          path: "/",
-          secure: !isDev,
-          httpOnly: true,
-          sameSite: "lax",
-          expirationDate: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 30, // 30 days
-        })
-      }
-
-      if (exchangeData.activeBusinessId) {
-        await persistentSession.cookies.set({
-          url: cookieUrl,
-          name: "cb_active_business_id",
-          value: exchangeData.activeBusinessId,
-          path: "/",
-          secure: !isDev,
-          httpOnly: false,
-          sameSite: "lax",
-          expirationDate: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 30,
-        })
-      }
+    const jar = persistentSession.cookies
+    const base = { url: targetUrl, path: "/", secure: !isDev, sameSite: "lax" as const, expirationDate: Math.floor(Date.now()/1000) + 2592000 }
+    for (const c of await jar.get({ url: targetUrl })) {
+      if (/^sb-[\w-]+-auth-token(?:\.\d+)?$/.test(c.name) || c.name === "cb_active_business_id") await jar.remove(targetUrl, c.name)
     }
-
-    // Bring desktop application to front
-    if (mainWindow) {
-      if (mainWindow.isMinimized()) mainWindow.restore()
-      mainWindow.focus()
-
-      const dest = exchangeData.destination || "/dashboard"
-      console.log(`[CollectBot DeepLink] Navigating window to: ${dest}`)
-      mainWindow.loadURL(`${targetUrl}${dest}`)
-
-      if (Notification.isSupported()) {
-        new Notification({
-          title: "CollectBot Desktop",
-          body: "Signed in successfully. Welcome back!",
-          icon: path.join(__dirname, "../assets/icon.ico"),
-        }).show()
-      }
-    }
-  } catch (err: any) {
-    console.error("[CollectBot DeepLink] Error handling deep link:", err?.message)
+    for (const c of cookies) await jar.set({ ...base, name: c.name, value: c.value, httpOnly: true })
+    if (data.activeBusinessId) await jar.set({ ...base, name: "cb_active_business_id", value: data.activeBusinessId })
+    await jar.flushStore()
+    await mainWindow?.loadURL(dest.href)
+    log("sign-in-complete")
+  } catch (error) {
+    log("sign-in-failed", error)
+    if (mainWindow) await dialog.showMessageBox(mainWindow, { type: "warning", message: "Sign-in could not finish. Please try again from CollectBot." }).catch(err => log("dialog", err))
   }
 }
 
-// ─────────────────────────────────────────────────────────────
-// Single-Instance Lock & Second-Instance Deep-Link Handling
-// ─────────────────────────────────────────────────────────────
-const gotTheLock = app.requestSingleInstanceLock()
-
-if (!gotTheLock) {
-  console.log("[CollectBot Desktop] Another instance is already running. Quitting.")
-  app.quit()
-} else {
-  app.on("second-instance", (_event, argv) => {
-    // Restore and focus main window
-    if (mainWindow) {
-      if (mainWindow.isMinimized()) mainWindow.restore()
-      mainWindow.focus()
-    }
-
-    // Check if second instance was invoked via deep link on Windows
-    const deepLinkUrl = argv.find((arg) => arg.startsWith("collectbot://"))
-    if (deepLinkUrl) {
-      handleDeepLink(deepLinkUrl)
-    }
-  })
-
-  // macOS protocol handler support
-  app.on("open-url", (event, url) => {
-    event.preventDefault()
-    handleDeepLink(url)
-  })
-
-  app.whenReady().then(async () => {
-    // Configure dedicated persistent session partition for CollectBot
-    persistentSession = session.fromPartition("persist:collectbot", {
-      cache: true,
-    })
-
-    // Custom user agent branding
-    const defaultUserAgent = persistentSession.getUserAgent()
-    const appVersion = app.getVersion()
-    persistentSession.setUserAgent(`${defaultUserAgent} CollectBotDesktop/${appVersion}`)
-
-    // Native Download Management (PDF invoices and CSV exports)
-    persistentSession.on("will-download", (_event, item) => {
-      const filename = path.basename(item.getFilename() || "export.csv")
-      const defaultSavePath = path.join(app.getPath("downloads"), filename)
-      item.setSavePath(defaultSavePath)
-
-      item.once("done", (_event, state) => {
-        if (state === "completed" && Notification.isSupported()) {
-          new Notification({
-            title: "Download Complete",
-            body: `File saved to Downloads: ${filename}`,
-            icon: path.join(__dirname, "../assets/icon.ico"),
-          }).show()
-        }
-      })
-    })
-
-    // Create main window
-    mainWindow = new BrowserWindow({
-      width: 1366,
-      height: 868,
-      minWidth: 1024,
-      minHeight: 700,
-      center: true,
-      show: false,
-      backgroundColor: "#FAF8F5",
-      title: "CollectBot — One Business OS",
-      icon: path.join(__dirname, "../assets/icon.ico"),
-      webPreferences: {
-        preload: path.join(__dirname, "preload.js"),
-        nodeIntegration: false,
-        contextIsolation: true,
-        sandbox: true,
-        webSecurity: true,
-        allowRunningInsecureContent: false,
-        partition: "persist:collectbot",
-      },
-    })
-
-    // Setup native Windows application menu
-    createAppMenu(mainWindow, isDev)
-
-    // Apply strict security controls and navigation guards
-    configureSecurity(mainWindow, targetUrl, isDev)
-
-    // Initialize background auto-updater with channel management
-    initAutoUpdater(mainWindow, isDev)
-
-    // Active financial workflow shutdown guard (prevent discarding unsaved work)
-    let isForceClosing = false
-    mainWindow.on("close", (event) => {
-      if (isForceClosing) return
-      try {
-        const currentUrl = mainWindow?.webContents.getURL()
-        if (isCriticalFinancialRoute(currentUrl)) {
-          event.preventDefault()
-          dialog
-            .showMessageBox(mainWindow!, {
-              type: "warning",
-              title: "Unsaved Changes Warning",
-              message: "Active Transaction or Record Detected",
-              detail:
-                "You are currently on an invoice, payment, or sales deal page. Closing CollectBot may discard unsaved changes. Do you want to close anyway?",
-              buttons: ["Close Anyway", "Keep Working"],
-              defaultId: 1,
-              cancelId: 1,
-            })
-            .then((res) => {
-              if (res.response === 0) {
-                isForceClosing = true
-                mainWindow?.close()
-              }
-            })
-        }
-      } catch {}
-    })
-
-    // Display window smoothly once initial DOM is ready
-    mainWindow.once("ready-to-show", () => {
-      mainWindow?.show()
-    })
-
-    // Network & Navigation Failure Handling (Offline fallback)
-    mainWindow.webContents.on(
-      "did-fail-load",
-      (_event, errorCode, errorDescription, validatedURL) => {
-        console.warn(
-          `[CollectBot Desktop] Failed to load ${validatedURL} (Code: ${errorCode}, ${errorDescription})`
-        )
-
-        if (errorCode === -3) {
-          return
-        }
-
-        const offlinePath = path.join(__dirname, "../assets/offline.html")
-        mainWindow?.loadFile(offlinePath)
-      }
-    )
-
-    // Load CollectBot target URL
-    console.log(`[CollectBot Desktop] Loading application from: ${targetUrl}`)
-    mainWindow.loadURL(targetUrl)
-
-    // Check if cold start was triggered with a deep link
-    const initialDeepLink = process.argv.find((arg) => arg.startsWith("collectbot://"))
-    if (initialDeepLink) {
-      setTimeout(() => {
-        handleDeepLink(initialDeepLink)
-      }, 1000)
-    }
-
-    app.on("activate", () => {
-      if (BrowserWindow.getAllWindows().length === 0) {
-        mainWindow = null
-      }
-    })
-  })
-
-  app.on("window-all-closed", () => {
-    if (process.platform !== "darwin") {
-      app.quit()
-    }
-  })
+function windowIcon() {
+  try {
+    const icon = nativeImage.createFromPath(path.join(__dirname, "../assets/icon.ico"))
+    if (!icon.isEmpty()) return icon
+    log("icon-unavailable")
+  } catch (error) { log("icon-error", error) }
 }
+
+function createMainWindow() {
+  const { maximized, ...bounds } = initialBounds()
+  log("creating-window")
+  const win = new BrowserWindow({
+    ...bounds, minWidth: Math.min(bounds.width, 800), minHeight: Math.min(bounds.height, 540),
+    show: false, autoHideMenuBar: true, backgroundColor: "#FAF8F5",
+    title: "CollectBot — One Business OS", icon: windowIcon(),
+    webPreferences: { preload, nodeIntegration: false, contextIsolation: true, sandbox: true,
+      webSecurity: true, allowRunningInsecureContent: false, session: persistentSession },
+  })
+  mainWindow = win
+  win.removeMenu()
+  win.on("page-title-updated", event => event.preventDefault())
+  win.webContents.on("preload-error", (_event, _file, error) => fatal(error))
+  configureSecurity(win, targetUrl, isDev)
+  createAppMenu(win, isDev)
+  let closing = false
+  let confirmed = false
+  mainWindow.on("close", event => {
+    const currentUrl = win.webContents.getURL()
+    if (!confirmed && isCriticalFinancialRoute(currentUrl)) {
+      event.preventDefault()
+      if (closing) return
+      closing = true
+      dialog.showMessageBox(win, {
+        type: "warning", title: "Unsaved Changes Warning", message: "Closing CollectBot may discard unsaved changes.",
+        buttons: ["Close Anyway", "Keep Working"], defaultId: 1, cancelId: 1,
+      }).then(({ response }) => {
+        if (response === 0 && !win.isDestroyed()) { confirmed = true; win.close() }
+      }).catch(error => log("close-dialog", error)).finally(() => { closing = false })
+      return
+    }
+    try {
+      fs.writeFileSync(boundsFile(), JSON.stringify({ ...win.getNormalBounds(), maximized: win.isMaximized() }))
+    } catch (error) { log("bounds-save", error) }
+  })
+  let recovering = false
+  let timeout: NodeJS.Timeout | undefined
+  function recover(error: unknown) {
+    if (recovering || win.isDestroyed() || exiting) return
+    recovering = true
+    clearTimeout(timeout)
+    log("offline", error)
+    win.loadFile(offline).catch(fatal)
+  }
+  win.webContents.on("did-start-navigation", details => {
+    if (!details.isMainFrame || details.isSameDocument || details.url.startsWith("file:")) return
+    recovering = false
+    clearTimeout(timeout)
+    timeout = setTimeout(() => recover("navigation timeout"), 25000)
+  })
+  win.webContents.on("did-fail-load", (_event, code, description, _url, main) => {
+    if (main && code !== -3) recover(code + " " + description)
+  })
+  win.webContents.on("render-process-gone", (_event, details) => {
+    if (details.reason !== "clean-exit") {
+      if (recovering) fatal(new Error("Offline renderer failed"))
+      else recover(details.reason)
+    }
+  })
+  win.webContents.on("did-finish-load", () => {
+    clearTimeout(timeout)
+    log(recovering ? "offline-ready" : "remote-ready")
+  })
+  win.on("closed", () => { clearTimeout(timeout); mainWindow = null })
+  win.loadURL(targetUrl).catch(error => {
+    if (error.code !== "ERR_ABORTED") recover(error)
+  })
+  if (maximized) win.maximize()
+  win.show()
+  log("visible", win.isVisible())
+  if (!updaterStarted) {
+    updaterStarted = true
+    setImmediate(() => {
+      try { initAutoUpdater(win, isDev) } catch (error) { log("updater-init", error) }
+    })
+  }
+  return win
+}
+
+function activate(link?: string) {
+  if (exiting) return
+  if (!persistentSession) { pendingLink = link ?? pendingLink; return }
+  const win = !mainWindow || mainWindow.isDestroyed() ? createMainWindow() : mainWindow
+  if (win.isMinimized()) win.restore()
+  win.show()
+  win.focus()
+  log("focused", win.isFocused())
+  if (link) void handleDeepLink(link)
+}
+
+async function start() {
+  app.name = "CollectBot"
+  const profile = path.join(app.getPath("appData"), "CollectBot")
+  fs.mkdirSync(profile, { recursive: true })
+  app.setPath("userData", profile)
+  app.setAppUserModelId("in.collectbot.desktop")
+  log("start", [app.getVersion(), process.platform, process.arch, process.versions.electron].join(" "))
+  const locked = app.requestSingleInstanceLock()
+  log("lock", locked)
+  if (!locked) { app.quit(); return }
+  app.on("second-instance", (_event, args) => activate(args.find(arg => arg.startsWith("collectbot://"))))
+  app.on("open-url", (event, url) => { event.preventDefault(); activate(url) })
+  app.on("activate", () => activate())
+  app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit() })
+  app.on("will-quit", () => { exiting = true; log("quit") })
+  await app.whenReady()
+  log("ready", getUpdateChannel())
+  Menu.setApplicationMenu(null)
+  if (createHash("sha256").update(fs.readFileSync(preload)).digest("hex") !== EXPECTED_PRELOAD_HASH) {
+    throw new Error("CollectBot preload integrity check failed. Reinstall the application.")
+  }
+  fs.accessSync(offline, fs.constants.R_OK)
+  log("assets-verified")
+  try {
+    if (app.isPackaged && !app.setAsDefaultProtocolClient("collectbot")) log("protocol-registration-failed")
+  } catch (error) { log("protocol-registration", error) }
+  persistentSession = session.fromPartition("persist:collectbot", { cache: true })
+  persistentSession.setUserAgent(persistentSession.getUserAgent() + " CollectBotDesktop/" + app.getVersion())
+  persistentSession.on("will-download", (_event, item) => {
+    item.once("done", (_e, state) => {
+      if (state === "completed" && Notification.isSupported()) {
+        new Notification({ title: "Download complete", body: path.basename(item.getSavePath()), icon: windowIcon() }).show()
+      }
+    })
+  })
+  activate(pendingLink ?? process.argv.find(arg => arg.startsWith("collectbot://")))
+  pendingLink = undefined
+}
+declare const EXPECTED_PRELOAD_HASH: string
+start().catch(fatal)

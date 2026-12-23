@@ -1,6 +1,9 @@
 import * as esbuild from "esbuild"
+import { createHash } from "node:crypto"
+import { readFileSync } from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
+import { generateWindowsIcon } from "./generate-icon.mjs"
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -12,11 +15,10 @@ const isDev =
 console.log(`[CollectBot Desktop] Building desktop layer (Mode: ${isDev ? "Development" : "Production"})...`)
 
 try {
-  await esbuild.build({
-    entryPoints: [
-      path.resolve(__dirname, "src/main.ts"),
-      path.resolve(__dirname, "src/preload.ts"),
-    ],
+  // Ensure Windows multi-resolution icon is generated from source
+  await generateWindowsIcon(false)
+
+  const options = {
     bundle: true,
     platform: "node",
     target: "node20",
@@ -26,7 +28,10 @@ try {
     sourcemap: isDev ? "inline" : false,
     minify: !isDev,
     logLevel: "info",
-  })
+  }
+  await esbuild.build({ ...options, entryPoints: [path.join(__dirname, "src/preload.ts")] })
+  const hash = createHash("sha256").update(readFileSync(path.join(options.outdir, "preload.js"))).digest("hex")
+  await esbuild.build({ ...options, entryPoints: [path.join(__dirname, "src/main.ts")], define: { EXPECTED_PRELOAD_HASH: JSON.stringify(hash) } })
 
   console.log("[CollectBot Desktop] Build completed successfully: desktop/dist/")
 } catch (err) {

@@ -1,5 +1,7 @@
 "use client"
 
+import { useWorkspaceQuery, useWorkspaceWrite, ReadFailure } from "@/components/layout/WorkspaceData"
+
 import * as React from "react"
 import { 
   Users, 
@@ -22,7 +24,12 @@ import { toast } from "sonner"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
-import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts"
+import dynamic from "next/dynamic"
+
+const EmployeeProductivityChart = dynamic(() => import("@/components/shared/EmployeeProductivityChart"), {
+  ssr: false,
+  loading: () => <div className="h-full w-full rounded-lg bg-cream-100/60 animate-pulse" />,
+})
 
 interface Employee {
   id: string
@@ -89,19 +96,15 @@ const PERMISSION_ACTIONS = [
 
 export default function EmployeesSettingsPage() {
   // Data States
-  const [employees, setEmployees] = React.useState<Employee[]>([])
-  const [departments, setDepartments] = React.useState<Department[]>([])
-  const [customRoles, setCustomRoles] = React.useState<CustomRole[]>([])
-  const [branches, setBranches] = React.useState<Branch[]>([])
-
-  // UI States
-  const [isLoading, setIsLoading] = React.useState(true)
+  const result = useWorkspaceQuery<{employees: Employee[]; departments: Department[]; customRoles: CustomRole[]; branches: Branch[]}>("/api/employees")
+  const {employees = [], departments = [], customRoles = [], branches = []} = result.data ?? {}
+  const write = useWorkspaceWrite()
+  const isLoading = result.isPending
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [searchQuery, setSearchQuery] = React.useState("")
 
   // Password reset state
   const [resettingEmployee, setResettingEmployee] = React.useState<Employee | null>(null)
-  const [newPassword, setNewPassword] = React.useState("")
   const [viewingProfileEmployee, setViewingProfileEmployee] = React.useState<Employee | null>(null)
 
   // Invite/Create Dialog State
@@ -110,7 +113,6 @@ export default function EmployeesSettingsPage() {
     name: "",
     email: "",
     phone: "",
-    password: "",
     designation: "",
     employee_type: "FINANCE",
     notes: "",
@@ -122,26 +124,6 @@ export default function EmployeesSettingsPage() {
   const [editingEmployee, setEditingEmployee] = React.useState<Employee | null>(null)
   const [selectedPermissions, setSelectedPermissions] = React.useState<{category: string; action: string}[]>([])
 
-  const loadData = async () => {
-    setIsLoading(true)
-    try {
-      const res = await fetch("/api/employees")
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || "Failed to load workspace directory.")
-      setEmployees(data.employees || [])
-      setDepartments(data.departments || [])
-      setCustomRoles(data.customRoles || [])
-      setBranches(data.branches || [])
-    } catch (err: any) {
-      toast.error(err.message || "Failed to sync roster.")
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  React.useEffect(() => {
-    loadData()
-  }, [])
 
   const handleInviteSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -152,7 +134,7 @@ export default function EmployeesSettingsPage() {
 
     setIsSubmitting(true)
     try {
-      const res = await fetch("/api/employees", {
+      const res = await write("/api/employees", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(inviteForm)
@@ -167,14 +149,12 @@ export default function EmployeesSettingsPage() {
         name: "",
         email: "",
         phone: "",
-        password: "",
         designation: "",
         employee_type: "FINANCE",
         notes: "",
         status: "active",
         profile_picture_url: ""
       })
-      loadData()
     } catch (err: any) {
       toast.error(err.message || "Could not create teammate.")
     } finally {
@@ -184,25 +164,16 @@ export default function EmployeesSettingsPage() {
 
   const handleResetPasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!resettingEmployee || newPassword.trim().length < 6) {
-      toast.error("Password must be at least 6 characters.")
-      return
-    }
-
+    if (!resettingEmployee) return
     setIsSubmitting(true)
     try {
-      const res = await fetch(`/api/employees/${resettingEmployee.id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ new_password: newPassword.trim() })
+      const response = await write("/api/employees/" + resettingEmployee.id, {
+        method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ send_recovery: true }),
       })
-
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || "Failed to reset password.")
-
-      toast.success(`Password for ${resettingEmployee.name} reset successfully!`)
+      if (!response.ok) throw new Error("Could not send password recovery instructions")
+      toast.success("Recovery instructions sent")
       setResettingEmployee(null)
-      setNewPassword("")
     } catch (err: any) {
       toast.error(err.message)
     } finally {
@@ -215,7 +186,7 @@ export default function EmployeesSettingsPage() {
     const label = nextStatus === "suspended" ? "Suspend" : "Re-activate"
 
     try {
-      const res = await fetch(`/api/employees/${emp.id}`, {
+      const res = await write(`/api/employees/${emp.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: nextStatus })
@@ -223,7 +194,6 @@ export default function EmployeesSettingsPage() {
 
       if (!res.ok) throw new Error("Could not update employee status.")
       toast.success(`Successfully updated status for ${emp.name} to ${nextStatus}.`)
-      loadData()
     } catch (err: any) {
       toast.error(err.message)
     }
@@ -235,13 +205,12 @@ export default function EmployeesSettingsPage() {
     }
 
     try {
-      const res = await fetch(`/api/employees/${emp.id}`, {
+      const res = await write(`/api/employees/${emp.id}`, {
         method: "DELETE"
       })
 
       if (!res.ok) throw new Error("Failed to delete employee record.")
       toast.success(`Employee "${emp.name}" permanently removed.`)
-      loadData()
     } catch (err: any) {
       toast.error(err.message)
     }
@@ -251,7 +220,7 @@ export default function EmployeesSettingsPage() {
     setEditingEmployee(emp)
     // Fetch overrides
     try {
-      const res = await fetch(`/api/settings/business`)
+      const res = await fetch("/api/settings/business")
       if (res.ok) {
         const data = await res.json()
         // If employee permissions are returned, prefill
@@ -277,7 +246,7 @@ export default function EmployeesSettingsPage() {
     if (!editingEmployee) return
     setIsSubmitting(true)
     try {
-      const res = await fetch(`/api/employees/${editingEmployee.id}`, {
+      const res = await write(`/api/employees/${editingEmployee.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ permissions: selectedPermissions })
@@ -286,7 +255,6 @@ export default function EmployeesSettingsPage() {
       if (!res.ok) throw new Error("Failed to save custom overrides.")
       toast.success(`Custom permissions updated for ${editingEmployee.name}`)
       setEditingEmployee(null)
-      loadData()
     } catch (err: any) {
       toast.error(err.message)
     } finally {
@@ -298,6 +266,8 @@ export default function EmployeesSettingsPage() {
     emp.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
     emp.email.toLowerCase().includes(searchQuery.toLowerCase())
   )
+
+  if (result.isLoadingError) return <ReadFailure retry={result.refetch} />
 
   return (
     <div className="space-y-6 select-none max-w-6xl mx-auto pb-12">
@@ -416,7 +386,7 @@ export default function EmployeesSettingsPage() {
                       <button
                         onClick={() => setResettingEmployee(emp)}
                         className="text-[10px] font-bold uppercase tracking-wider text-ink-secondary hover:text-ink-primary flex items-center gap-1 bg-transparent border-none cursor-pointer"
-                        title="Reset Password"
+                        title="Send reset email"
                       >
                         <Lock className="w-3.5 h-3.5" />
                         Pass
@@ -464,7 +434,7 @@ export default function EmployeesSettingsPage() {
           <DialogHeader>
             <DialogTitle className="text-lg font-bold text-ink-black">Add Teammate</DialogTitle>
             <DialogDescription className="text-ink-secondary text-xs mt-1.5">
-              Enter employee credentials. Setting a password allows immediate account login access.
+              Use their account email. Access starts after they verify that email and sign in.
             </DialogDescription>
           </DialogHeader>
 
@@ -507,16 +477,7 @@ export default function EmployeesSettingsPage() {
                 />
               </div>
 
-              <div className="space-y-1.5">
-                <label className="text-[10px] uppercase font-bold text-ink-secondary">Password (For Direct Login)</label>
-                <input
-                  type="password"
-                  placeholder="Minimum 6 characters"
-                  value={inviteForm.password}
-                  onChange={(e) => setInviteForm(prev => ({ ...prev, password: e.target.value }))}
-                  className="w-full bg-cream-50 rounded-button px-4 py-2.5 text-xs font-semibold text-ink-primary border-none shadow-soft focus:outline-none placeholder:text-ink-secondary/40"
-                />
-              </div>
+
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -618,29 +579,18 @@ export default function EmployeesSettingsPage() {
               Reset Password
             </DialogTitle>
             <DialogDescription className="text-ink-secondary text-xs mt-1">
-              Reset login credentials for employee: {resettingEmployee?.name}
+              Request an account recovery email for {resettingEmployee?.name}
             </DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleResetPasswordSubmit} className="space-y-4 pt-3">
-            <div className="space-y-1.5">
-              <label className="text-[10px] uppercase font-bold text-ink-secondary">New Password</label>
-              <input
-                type="password"
-                placeholder="Minimum 6 characters"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                className="w-full bg-cream-50 rounded-button px-4 py-2.5 text-xs font-semibold text-ink-primary border-none shadow-soft focus:outline-none placeholder:text-ink-secondary/40"
-                required
-              />
-            </div>
+
 
             <DialogFooter className="pt-2 gap-2">
               <button
                 type="button"
                 onClick={() => {
                   setResettingEmployee(null)
-                  setNewPassword("")
                 }}
                 className="px-4 py-2.5 rounded-button text-xs font-bold text-ink-secondary bg-cream-100 hover:bg-cream-50 border border-[#EEE9E4] transition-all cursor-pointer"
               >
@@ -803,22 +753,7 @@ export default function EmployeesSettingsPage() {
             <div className="bg-white border border-[#EEE9E4] rounded-card p-4">
               <span className="text-[10px] font-bold uppercase tracking-wider text-ink-secondary block mb-3">Productivity score (Last 6 Months)</span>
               <div className="h-44">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={[
-                    { month: "Jan", score: 65 },
-                    { month: "Feb", score: 72 },
-                    { month: "Mar", score: 80 },
-                    { month: "Apr", score: 85 },
-                    { month: "May", score: 92 },
-                    { month: "Jun", score: viewingProfileEmployee?.activity_score || 95 }
-                  ]}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#F1EDE9" />
-                    <XAxis dataKey="month" stroke="#8C837B" fontSize={9} />
-                    <YAxis stroke="#8C837B" fontSize={9} />
-                    <Tooltip />
-                    <Area type="monotone" dataKey="score" stroke="#E91E63" fill="#E91E63" fillOpacity={0.1} />
-                  </AreaChart>
-                </ResponsiveContainer>
+                <EmployeeProductivityChart activityScore={viewingProfileEmployee?.activity_score} />
               </div>
             </div>
 

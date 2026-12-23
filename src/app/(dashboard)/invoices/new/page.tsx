@@ -1,5 +1,7 @@
 "use client"
 
+import { useWorkspaceWrite } from "@/components/layout/WorkspaceData"
+
 import * as React from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -21,7 +23,6 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 
-import getSupabaseBrowserClient from "@/lib/supabase/client"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -36,11 +37,11 @@ import { formatCurrency, formatDate, cn } from "@/lib/utils"
 import { Client, Business } from "@/types"
 
 export default function NewInvoicePage() {
+  const write = useWorkspaceWrite()
   const router = useRouter()
   const searchParams = useSearchParams()
   const editId = searchParams.get("editId")
   const preselectedClientId = searchParams.get("clientId")
-  const supabase = getSupabaseBrowserClient()
 
   // Data Loading States
   const [clients, setClients] = React.useState<Client[]>([])
@@ -88,40 +89,32 @@ export default function NewInvoicePage() {
 
   // Load clients and business profile
   React.useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
     async function loadData() {
       setIsLoadingData(true)
       try {
-        const { data: { user } } = await supabase.auth.getUser()
-        if (!user) {
-          router.push("/login")
+        const [bizRes, clientRes, res] = await Promise.all([
+          fetch("/api/settings/business", { signal }),
+          fetch("/api/clients?limit=1000", { signal }),
+          editId ? fetch("/api/invoices/" + encodeURIComponent(editId), { signal }) : null,
+        ])
+        if (signal.aborted) return
+        if (bizRes.status === 401 || clientRes.status === 401 || res?.status === 401) {
+          router.replace("/login")
           return
         }
-
-        // 1. Fetch Business Profile (Supports both Owners and Employees)
-        const bizRes = await fetch("/api/settings/business")
-        if (!bizRes.ok) {
-          router.push("/onboarding")
-          return
-        }
-        const bizData = await bizRes.json()
+        if (!bizRes.ok || !clientRes.ok) throw new Error("Unable to load business or client records")
+        const [bizData, clientData] = await Promise.all([bizRes.json(), clientRes.json()])
+        if (signal.aborted) return
         setBusiness(bizData)
-
-        // 2. Fetch Clients List for this active business
-        let fetchedClients: Client[] = []
-        const clientRes = await fetch("/api/clients?limit=1000")
-        if (clientRes.ok) {
-          const clientData = await clientRes.json()
-          fetchedClients = clientData.clients || []
-          setClients(fetchedClients)
-        }
-
-        // If Editing mode: load existing invoice details
-        if (editId) {
-          const res = await fetch(`/api/invoices/${editId}`)
+        const fetchedClients: Client[] = clientData.clients || []
+        setClients(fetchedClients)
+        if (res) {
           if (!res.ok) throw new Error("Failed to load invoice draft")
           const invoiceData = await res.json()
           
-          if (invoiceData) {
+          if (invoiceData && !signal.aborted) {
             const schedule = invoiceData.recurring_schedules?.[0]
             form.reset({
               client_id: invoiceData.client_id || "",
@@ -173,14 +166,15 @@ export default function NewInvoicePage() {
           }
         }
       } catch (err: any) {
-        toast.error(err.message || "Failed to load workflow resources.")
+        if (!signal.aborted) toast.error(err.message || "Failed to load workflow resources.")
       } finally {
-        setIsLoadingData(false)
+        if (!signal.aborted) setIsLoadingData(false)
       }
     }
 
     loadData()
-  }, [supabase, router, editId, preselectedClientId])
+    return () => controller.abort()
+  }, [form, router, editId, preselectedClientId])
 
   // Recalculate totals
   const { subtotal, taxAmount, total } = React.useMemo(() => {
@@ -227,22 +221,14 @@ export default function NewInvoicePage() {
 
   // Save Invoice logic
   const saveInvoice = async (values: InvoiceFormValues, isDraftOnly = true) => {
-    if (!business?.upi_id) {
-      toast.error("Please configure your UPI ID in Settings before drafting invoices.")
-      return
-    }
-
     setIsSaving(true)
     try {
       const method = editId ? "PUT" : "POST"
       const url = editId ? `/api/invoices/${editId}` : "/api/invoices"
 
-      const payload = {
-        ...values,
-        status: isDraftOnly ? "draft" : "sent"
-      }
+      const payload = values
 
-      const res = await fetch(url, {
+      const res = await write(url, {
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -255,13 +241,19 @@ export default function NewInvoicePage() {
       }
 
       if (!isDraftOnly) {
-        toast.success(`Invoice "${values.invoice_number}" was created and sent!`)
+        try {
+          const sent = await write(`/api/invoices/${data.id}/send`, { method: "POST" })
+          const result = await sent.json()
+          if (!sent.ok) toast.error(result.error || "Invoice saved. Email failed.")
+          else toast.success("Invoice saved and emailed.")
+        } catch {
+          toast.error("Invoice saved. Check delivery before retrying.")
+        }
       } else {
-        toast.success(`Invoice "${values.invoice_number}" was saved as a draft.`)
+        toast.success(editId ? "Invoice updated." : "Draft saved.")
       }
 
       router.push("/invoices")
-      router.refresh()
     } catch (err: any) {
       toast.error(err.message || "Failed to process invoice.")
     } finally {
@@ -278,13 +270,12 @@ export default function NewInvoicePage() {
     )
   }
 
-  const hasMissingUPI = !business?.upi_id
 
   return (
     <div className="space-y-6 select-none max-w-7xl mx-auto pb-10">
       {/* Top Header */}
       <div className="flex flex-col gap-2 border-b border-surface-border/50 pb-5">
-        <Link
+        <Link prefetch={false}
           href="/invoices"
           className="inline-flex items-center gap-1.5 text-xs text-ink-secondary hover:text-ink-primary font-semibold transition-colors"
         >
@@ -297,26 +288,6 @@ export default function NewInvoicePage() {
         <p className="text-ink-secondary text-sm">Design invoices, select client tax rules, and pre-calculate totals.</p>
       </div>
 
-      {/* Onboarding block if UPI is missing */}
-      {hasMissingUPI && (
-        <div className="p-4 rounded-card bg-danger-light border border-danger/20 text-danger-dark space-y-2 max-w-4xl">
-          <div className="flex items-center gap-2">
-            <AlertTriangle className="w-5 h-5 shrink-0" />
-            <span className="font-extrabold text-xs uppercase tracking-wider">UPI ID Configuration Required</span>
-          </div>
-          <p className="text-[11px] leading-relaxed font-semibold">
-            To generate and send invoices, you must set up your payment details first. UPI integrations cannot process client checkouts without a destination UPI ID.
-          </p>
-          <button 
-            type="button" 
-            onClick={() => router.push("/settings")}
-            className="text-xs font-bold underline hover:text-danger-dark cursor-pointer border-none bg-transparent p-0 block"
-          >
-            Go to Settings to configure UPI →
-          </button>
-        </div>
-      )}
-
       <Form {...form}>
         <form onSubmit={form.handleSubmit((v) => saveInvoice(v, true))} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           
@@ -328,7 +299,7 @@ export default function NewInvoicePage() {
               <CardHeader className="border-b border-surface-border/50 pb-4">
                 <div className="flex justify-between items-center">
                   <CardTitle className="text-sm font-bold uppercase tracking-wider text-ink-black">Select Client</CardTitle>
-                  <Link href="/clients/new" className="text-xs text-brand-600 hover:text-brand-700 hover:underline flex items-center gap-1 font-bold">
+                  <Link prefetch={false} href="/clients/new" className="text-xs text-brand-600 hover:text-brand-700 hover:underline flex items-center gap-1 font-bold">
                     <UserPlus className="w-3.5 h-3.5" /> Register Client
                   </Link>
                 </div>
@@ -711,7 +682,7 @@ export default function NewInvoicePage() {
                   <Button
                     type="submit"
                     variant="outline"
-                    disabled={isSaving || hasMissingUPI}
+                    disabled={isSaving}
                   >
                     {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
                     Save Draft
@@ -747,8 +718,8 @@ export default function NewInvoicePage() {
                 <Button
                   type="button"
                   variant="primary"
-                  onClick={form.handleSubmit((v: any) => saveInvoice(v, false))}
-                  disabled={isSaving || hasMissingUPI}
+                  onClick={form.handleSubmit((v) => saveInvoice(v, false))}
+                  disabled={isSaving}
                 >
                   {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
                   Send Invoice
@@ -929,7 +900,7 @@ function InvoiceLivePreview({
           </div>
           <div>
             <span className="text-[8px] font-extrabold uppercase tracking-wider text-ink-secondary block mb-1">Notes</span>
-            <p className="text-ink-secondary italic leading-relaxed">"{notes}"</p>
+            <p className="text-ink-secondary italic leading-relaxed">&quot;{notes}&quot;</p>
           </div>
         </div>
 

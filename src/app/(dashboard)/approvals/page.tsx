@@ -1,5 +1,7 @@
 "use client"
 
+import { Snapshot, useWorkspaceQuery, useWorkspaceWrite, ReadFailure } from "@/components/layout/WorkspaceData"
+
 import * as React from "react"
 import { 
   CheckCircle, 
@@ -33,8 +35,11 @@ interface ApprovalRequest {
 }
 
 export default function ApprovalsPage() {
-  const [requests, setRequests] = React.useState<ApprovalRequest[]>([])
-  const [isLoading, setIsLoading] = React.useState(true)
+  const result = useWorkspaceQuery<ApprovalRequest[]>("/api/approvals")
+  const requestData = result.data
+  const requests = requestData ?? []
+  const write = useWorkspaceWrite()
+  const isLoading = result.isPending
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [activeTab, setActiveTab] = React.useState<"pending" | "history">("pending")
 
@@ -43,23 +48,6 @@ export default function ApprovalsPage() {
   const [actionType, setActionType] = React.useState<"approve" | "reject" | null>(null)
   const [comment, setComment] = React.useState("")
 
-  const loadData = async () => {
-    try {
-      setIsLoading(true)
-      const res = await fetch("/api/approvals")
-      if (!res.ok) throw new Error("Failed to load approvals.")
-      const data = await res.json()
-      setRequests(data || [])
-    } catch (err: any) {
-      toast.error(err.message || "Failed to load approval requests.")
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  React.useEffect(() => {
-    loadData()
-  }, [])
 
   const handleActionOpen = (req: ApprovalRequest, type: "approve" | "reject") => {
     setSelectedReq(req)
@@ -73,7 +61,7 @@ export default function ApprovalsPage() {
 
     setIsSubmitting(true)
     try {
-      const res = await fetch("/api/approvals", {
+      const res = await write("/api/approvals", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -89,7 +77,6 @@ export default function ApprovalsPage() {
       toast.success(`Request successfully ${actionType === "approve" ? "approved" : "rejected"}.`)
       setSelectedReq(null)
       setActionType(null)
-      loadData()
     } catch (err: any) {
       toast.error(err.message)
     } finally {
@@ -97,14 +84,22 @@ export default function ApprovalsPage() {
     }
   }
 
-  const pendingRequests = requests.filter(r => r.status === "pending")
-  const resolvedRequests = requests.filter(r => r.status !== "pending")
+  const { pendingRequests, resolvedRequests } = React.useMemo(() => {
+    const list = requestData ?? []
+    return {
+      pendingRequests: list.filter(r => r.status === "pending"),
+      resolvedRequests: list.filter(r => r.status !== "pending"),
+    }
+  }, [requestData])
+
+  if (result.isLoadingError) return <ReadFailure retry={result.refetch} />
 
   return (
     <div className="space-y-6 select-none max-w-5xl mx-auto pb-12">
       {/* Header section */}
       <div className="border-b border-surface-border/50 pb-5">
         <h1 className="text-3xl font-extrabold tracking-tight text-ink-black leading-tight">Approvals Console</h1>
+        <Snapshot at={result.dataUpdatedAt} updating={result.isRefetching} />
         <p className="text-ink-secondary text-sm mt-1">Review operational requests, expense validations, and sign-offs for your company.</p>
       </div>
 

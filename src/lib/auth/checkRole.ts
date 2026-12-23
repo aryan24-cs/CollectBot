@@ -4,12 +4,13 @@ import { NextResponse } from "next/server"
 import { cookies } from "next/headers"
 import { getUserWorkspaces, UserWorkspace } from "@/lib/auth/workspaces"
 
-export async function requireBusinessUser(request?: Request) {
+export async function requireBusinessUser(request?: Request, options?: { minimalBusiness?: boolean }) {
   const supabase = await getSupabaseServerClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()
 
+  const authenticatedAt = performance.now()
   if (!user) {
     return {
       error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
@@ -33,8 +34,19 @@ export async function requireBusinessUser(request?: Request) {
     if (headerBizId) activeBusinessId = headerBizId
   }
 
-  // Resolve all valid workspaces for this user (both Owned and Employee memberships)
-  const allWorkspaces = await getUserWorkspaces(user.id, user.email || undefined)
+  const adminDb = getSupabaseServiceRoleClient()
+  // The common owner path needs one scoped row. Never accept the cookie as proof of ownership.
+  const owned = activeBusinessId && request?.method === "GET"
+    ? await (options?.minimalBusiness
+        ? adminDb.from("businesses").select("id, name, currency, user_id, created_at").eq("id", activeBusinessId).eq("user_id", user.id).maybeSingle()
+        : adminDb.from("businesses").select("*").eq("id", activeBusinessId).eq("user_id", user.id).maybeSingle())
+    : null
+  if (owned?.error) return { error: NextResponse.json({ error: "Workspace unavailable" }, { status: 503 }), user, business: null, employee: null, role: null }
+  const owner = owned?.data as any
+  const allWorkspaces: UserWorkspace[] = owner ? [{
+    businessId: owner.id, businessName: owner.name, role: "OWNER", isOwner: true,
+    targetDashboard: "/dashboard", createdAt: owner.created_at,
+  }] : await getUserWorkspaces(user.id)
 
   if (allWorkspaces.length === 0) {
     return {
@@ -56,19 +68,17 @@ export async function requireBusinessUser(request?: Request) {
     selectedWorkspace = allWorkspaces.find((w) => w.businessId === activeBusinessId)
   }
 
+  if (activeBusinessId && !selectedWorkspace) {
+    return { error: NextResponse.json({ error: "Workspace access denied. Switch workspace and retry." }, { status: 403 }), user, business: null, employee: null, role: null }
+  }
   if (!selectedWorkspace) {
     // Default to the first owned business, or first employee membership
     selectedWorkspace = allWorkspaces.find((w) => w.isOwner) || allWorkspaces[0]
   }
 
-  const adminDb = getSupabaseServiceRoleClient()
-
-  // Fetch complete business details
-  const { data: businessRaw, error: bizErr } = await (adminDb as any)
-    .from("businesses")
-    .select("*")
-    .eq("id", selectedWorkspace.businessId)
-    .single()
+  const { data: businessRaw, error: bizErr } = owned?.data ? owned : await (options?.minimalBusiness
+    ? adminDb.from("businesses").select("id, name, currency, user_id, created_at").eq("id", selectedWorkspace.businessId).single()
+    : adminDb.from("businesses").select("*").eq("id", selectedWorkspace.businessId).single())
 
   const business = businessRaw as any
 
@@ -85,25 +95,32 @@ export async function requireBusinessUser(request?: Request) {
   // Fetch employee details if not the owner
   let employee: any = null
   if (!selectedWorkspace.isOwner) {
-    let empQuery = adminDb
+    const empQuery = adminDb
       .from("employees")
       .select("*, department:departments(*), custom_role:custom_roles(*)")
       .eq("business_id", business.id)
       .eq("status", "active")
 
-    if (user.id && user.email) {
-      empQuery = empQuery.or(`user_id.eq.${user.id},email.ilike.${user.email.trim()}`)
-    } else if (user.id) {
-      empQuery = empQuery.eq("user_id", user.id)
-    } else if (user.email) {
-      empQuery = empQuery.ilike("email", user.email.trim())
+    const { data: empRecord } = await empQuery.eq("user_id", user.id).is("deleted_at", null).maybeSingle()
+    if (!empRecord || empRecord.employee_type !== selectedWorkspace.role) {
+      return { error: NextResponse.json({ error: "Inactive membership" }, { status: 403 }), user, business: null, employee: null, role: null }
     }
-
-    const { data: empRecord } = await empQuery.maybeSingle()
-    employee = empRecord || null
+    employee = empRecord
   }
 
   const role = selectedWorkspace.role
+  const expected = request?.headers.get("x-collectbot-scope")
+  if (expected && expected !== [user.id, business.id, role].join(":")) {
+    return { error: NextResponse.json({ error: "Workspace changed" }, { status: 403 }), user, business: null, employee: null, role: null }
+  }
+  if (request && role !== "OWNER") {
+    const pathname = new URL(request.url).pathname
+    const finance = /^\/api\/(invoices|expenses|approvals|payments|exports|reminders|dashboard\/overview|settings\/gateways)(\/|$)/.test(pathname)
+    const management = /^\/api\/(departments|roles|settings\/team|settings\/subscription)(\/|$)/.test(pathname)
+    if ((finance && role !== "FINANCE") || (management && request.method !== "GET")) {
+      return { error: NextResponse.json({ error: "Permission denied" }, { status: 403 }), user, business: null, employee: null, role: null }
+    }
+  }
 
   return {
     error: null,
@@ -112,6 +129,7 @@ export async function requireBusinessUser(request?: Request) {
     employee,
     role,
     activeWorkspace: selectedWorkspace,
+    authenticatedAt,
   }
 }
 
@@ -136,24 +154,12 @@ export async function requireAdmin(request?: Request) {
     .eq("is_active", true)
     .maybeSingle()
 
-  let adminUserToReturn = adminUser
-  if (!adminUserToReturn && user.email === "aryan.nda.2163@gmail.com") {
-    adminUserToReturn = {
-      id: "admin-fallback",
-      user_id: user.id,
-      email: user.email,
-      name: "Super Admin",
-      role: "super_admin",
-      is_active: true,
-    } as any
-  }
-
-  if (!adminUserToReturn) {
+  if (!adminUser) {
     return {
       error: NextResponse.json({ error: "Admin access required" }, { status: 403 }),
       admin: null,
     }
   }
 
-  return { error: null, admin: adminUserToReturn }
+  return { error: null, admin: adminUser }
 }

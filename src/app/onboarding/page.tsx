@@ -17,7 +17,7 @@ import {
   AlertCircle
 } from "lucide-react"
 
-import getSupabaseBrowserClient from "@/lib/supabase/client"
+
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -79,7 +79,7 @@ const INDIAN_STATES = [
 
 export default function OnboardingPage() {
   const router = useRouter()
-  const supabase = getSupabaseBrowserClient()
+
   
   const [currentStep, setCurrentStep] = React.useState(1)
   const [businessId, setBusinessId] = React.useState<string | null>(null)
@@ -125,59 +125,26 @@ export default function OnboardingPage() {
   React.useEffect(() => {
     async function loadBusiness() {
       try {
-        const { data: { user } } = await supabase.auth.getUser()
-        if (!user) {
-          router.push("/login")
+        const response = await fetch("/api/auth/workspaces", { signal: AbortSignal.timeout(12000) })
+        if (response.status === 401) { router.replace("/login"); return }
+        if (!response.ok) throw new Error("Unable to load workspaces")
+        const { user, activeWorkspace } = await response.json()
+        if (!activeWorkspace || new URLSearchParams(location.search).get("new") === "1") {
+          setBusinessId(null)
+          form1.reset({ ...form1.getValues(), name: activeWorkspace ? "" : user.businessName || "", email: user.email || "" })
+          setCurrentStep(1)
           return
         }
-
-        // Redirect active admin users to the admin overview
-        const { data: adminUser } = await supabase
-          .from("admin_users")
-          .select("role")
-          .eq("user_id", user.id)
-          .eq("is_active", true)
-          .maybeSingle()
-
-        if (adminUser) {
-          router.push("/admin/overview")
-          return
-        }
-
-        // Check if user is an employee — employees NEVER go through business onboarding!
-        try {
-          const profileRes = await fetch("/api/settings/business")
-          const contentType = profileRes.headers.get("content-type") || ""
-          if (profileRes.ok && contentType.includes("application/json")) {
-            const profileData = await profileRes.json()
-            if (profileData.isOwner === false) {
-              const empType = profileData.employee?.employee_type
-              const targetDashboard = 
-                empType === "FINANCE" ? "/dashboard/finance" :
-                empType === "SALES" ? "/dashboard/sales" :
-                empType === "MARKETING" ? "/dashboard/marketing" :
-                "/dashboard"
-              router.push(targetDashboard)
-              return
-            }
-          }
-        } catch (_) {}
-
-        // Fetch user's business
-        const { data: business, error } = await supabase
-          .from("businesses")
-          .select("*")
-          .eq("user_id", user.id)
-          .maybeSingle()
-
-        if (error) throw error
-
+        if (!activeWorkspace.isOwner) { router.replace(activeWorkspace.targetDashboard); return }
+        const profile = await fetch("/api/settings/business", { signal: AbortSignal.timeout(12000) })
+        if (!profile.ok) throw new Error("Unable to load workspace")
+        const business = await profile.json()
         if (business) {
           setBusinessId(business.id)
           
           form1.reset({
             name: business.name || "",
-            businessType: "Other",
+            businessType: business.business_type || "Other",
             email: business.email || user.email || "",
             phone: business.phone || "",
             address: business.address || "",
@@ -223,7 +190,15 @@ export default function OnboardingPage() {
     }
 
     loadBusiness()
-  }, [supabase, router, form1, form2, form3])
+  }, [router, form1, form2, form3])
+
+  async function updateBusiness(values: Record<string, unknown>) {
+    const res = await fetch("/api/settings/business", {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...values, id: businessId }),
+    })
+    if (!res.ok) throw new Error("Could not save changes. Verify the active workspace and try again.")
+  }
 
   const onStep1Submit = async (values: z.infer<typeof step1Schema>) => {
     setSaving(true)
@@ -248,22 +223,9 @@ export default function OnboardingPage() {
         const data = await res.json()
         if (!res.ok) throw new Error(data.error || "Failed to create business profile.")
         setBusinessId(data.business.id)
+        window.history.replaceState(null, "", "/onboarding")
       } else {
-        const { error } = await supabase
-          .from("businesses")
-          .update({
-            name: values.name,
-            logo_url: values.businessType,
-            email: values.email,
-            phone: values.phone,
-            address: values.address,
-            city: values.city,
-            state: values.state,
-            pincode: values.pincode,
-          })
-          .eq("id", businessId)
-
-        if (error) throw error
+        await updateBusiness({ ...values, business_type: values.businessType })
       }
       setCurrentStep(2)
     } catch (err: any) {
@@ -278,16 +240,11 @@ export default function OnboardingPage() {
     setSaving(true)
     setDbError(null)
     try {
-      const { error } = await supabase
-        .from("businesses")
-        .update({
+      await updateBusiness({
           gstin: values.gstin || null,
           pan: values.pan || null,
           invoice_prefix: values.invoice_prefix,
         })
-        .eq("id", businessId)
-
-      if (error) throw error
       setCurrentStep(3)
     } catch (err: any) {
       setDbError(err.message || "Failed to save tax details.")
@@ -301,17 +258,12 @@ export default function OnboardingPage() {
     setSaving(true)
     setDbError(null)
     try {
-      const { error } = await supabase
-        .from("businesses")
-        .update({
+      await updateBusiness({
           upi_id: values.upi_id || null,
           bank_name: values.bank_name || null,
           account_number: values.account_number || null,
           ifsc_code: values.ifsc_code || null,
         })
-        .eq("id", businessId)
-
-      if (error) throw error
       setCurrentStep(4)
     } catch (err: any) {
       setDbError(err.message || "Failed to save bank details.")
@@ -674,10 +626,10 @@ export default function OnboardingPage() {
               </div>
               <div className="space-y-2">
                 <h2 className="text-2xl font-bold text-ink-black flex items-center justify-center gap-2">
-                  You're all set! <Sparkles className="w-5 h-5 text-brand-600" />
+                  You&apos;re all set! <Sparkles className="w-5 h-5 text-brand-600" />
                 </h2>
                 <p className="text-ink-secondary max-w-sm mx-auto text-xs font-semibold leading-relaxed">
-                  Your business onboarding has completed. Now you're ready to automate invoice billing and clearing!
+                  Your business onboarding has completed. Now you&apos;re ready to automate invoice billing and clearing!
                 </p>
               </div>
 

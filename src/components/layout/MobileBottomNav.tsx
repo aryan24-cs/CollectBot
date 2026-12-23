@@ -1,12 +1,14 @@
 "use client"
 
 import * as React from "react"
+import { useNavigationIntent } from "./WorkspaceData"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { LayoutDashboard, FileText, Plus, Users, Settings, FilePlus, UserPlus, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 export default function MobileBottomNav() {
+  const intent = useNavigationIntent()
   const pathname = usePathname()
   const router = useRouter()
   const [showMenu, setShowMenu] = React.useState(false)
@@ -78,7 +80,7 @@ export default function MobileBottomNav() {
           return (
             <Link
               key={item.name}
-              href={item.href}
+              href={item.href} {...intent(item.href)}
               className={cn(
                 "flex flex-col items-center justify-center w-12 h-12 rounded-xl transition-colors cursor-pointer",
                 isActive ? "text-brand-600" : "text-ink-secondary hover:text-ink-primary"
@@ -108,7 +110,7 @@ export default function MobileBottomNav() {
           return (
             <Link
               key={item.name}
-              href={item.href}
+              href={item.href} {...intent(item.href)}
               className={cn(
                 "flex flex-col items-center justify-center w-12 h-12 rounded-xl transition-colors cursor-pointer",
                 isActive ? "text-brand-600" : "text-ink-secondary hover:text-ink-primary"

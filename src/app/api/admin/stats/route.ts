@@ -1,3 +1,4 @@
+import { apiFailure } from "@/lib/apiFailure"
 import { NextResponse } from "next/server"
 import { verifyAdminAccess } from "../middleware"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
@@ -108,11 +109,7 @@ export async function GET() {
       recentBusinesses: recentBusinessesRes.data || [],
       recentInvoices: recentInvoicesRes.data || [],
     })
-  } catch (err: any) {
-    console.error("Admin stats error:", err)
-    return NextResponse.json(
-      { error: err.message || "Failed to load stats" },
-      { status: 500 }
-    )
+  } catch (err) {
+    return apiFailure(err, "/api/admin/stats", "Failed to load stats")
   }
 }

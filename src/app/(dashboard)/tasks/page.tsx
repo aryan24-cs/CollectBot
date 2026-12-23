@@ -1,5 +1,7 @@
 "use client"
 
+import { useWorkspaceQuery, useWorkspaceWrite, ReadFailure } from "@/components/layout/WorkspaceData"
+
 import * as React from "react"
 import { 
   CheckSquare, 
@@ -42,9 +44,10 @@ const TASK_STATUSES = [
 ]
 
 export default function TasksPage() {
-  const [tasks, setTasks] = React.useState<Task[]>([])
-  const [employees, setEmployees] = React.useState<Employee[]>([])
-  const [isLoading, setIsLoading] = React.useState(true)
+  const result = useWorkspaceQuery<{tasks: Task[]; employees: Employee[]}>("/api/tasks")
+  const {tasks = [], employees = []} = result.data ?? {}
+  const write = useWorkspaceWrite()
+  const isLoading = result.isPending
   const [isSubmitting, setIsSubmitting] = React.useState(false)
 
   // Dialog State
@@ -54,24 +57,6 @@ export default function TasksPage() {
   const [dueDate, setDueDate] = React.useState("")
   const [assigneeId, setAssigneeId] = React.useState("")
 
-  const loadData = async () => {
-    try {
-      setIsLoading(true)
-      const res = await fetch("/api/tasks")
-      if (!res.ok) throw new Error("Failed to load tasks list.")
-      const data = await res.json()
-      setTasks(data.tasks || [])
-      setEmployees(data.employees || [])
-    } catch (err: any) {
-      toast.error(err.message || "Failed to load tasks.")
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  React.useEffect(() => {
-    loadData()
-  }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -82,7 +67,7 @@ export default function TasksPage() {
 
     setIsSubmitting(true)
     try {
-      const res = await fetch("/api/tasks", {
+      const res = await write("/api/tasks", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -100,7 +85,6 @@ export default function TasksPage() {
       setDescription("")
       setDueDate("")
       setAssigneeId("")
-      loadData()
     } catch (err: any) {
       toast.error(err.message)
     } finally {
@@ -110,7 +94,7 @@ export default function TasksPage() {
 
   const handleStatusChange = async (taskId: string, nextStatus: string) => {
     try {
-      const res = await fetch(`/api/tasks/${taskId}`, {
+      const res = await write(`/api/tasks/${taskId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: nextStatus })
@@ -118,7 +102,6 @@ export default function TasksPage() {
 
       if (!res.ok) throw new Error("Failed to update status.")
       toast.success("Task status updated.")
-      loadData()
     } catch (err: any) {
       toast.error(err.message)
     }
@@ -128,17 +111,18 @@ export default function TasksPage() {
     if (!confirm("Are you sure you want to permanently delete this task?")) return
 
     try {
-      const res = await fetch(`/api/tasks/${taskId}`, {
+      const res = await write(`/api/tasks/${taskId}`, {
         method: "DELETE"
       })
 
       if (!res.ok) throw new Error("Failed to remove task.")
       toast.success("Task successfully deleted.")
-      loadData()
     } catch (err: any) {
       toast.error(err.message)
     }
   }
+
+  if (result.isLoadingError) return <ReadFailure retry={result.refetch} />
 
   return (
     <div className="space-y-6 select-none max-w-5xl mx-auto pb-12">

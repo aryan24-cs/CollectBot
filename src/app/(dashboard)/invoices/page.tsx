@@ -1,5 +1,8 @@
 "use client"
 
+import { useWorkspaceQuery, useWorkspaceWrite, ReadFailure, Snapshot } from "@/components/layout/WorkspaceData"
+import { listUrl } from "@/lib/workspaceQueries"
+
 import * as React from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -49,14 +52,17 @@ import StatCard from "@/components/shared/StatCard"
 import EmptyState from "@/components/shared/EmptyState"
 
 export default function InvoicesPage() {
+  const searchParams = useSearchParams()
+  return <InvoiceList key={searchParams.toString()} />
+}
+
+function InvoiceList() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const initialStatus = searchParams.get("status") || "all"
   const initialSearch = searchParams.get("search") || ""
 
-  const [invoices, setInvoices] = React.useState<Invoice[]>([])
-  const [totalCount, setTotalCount] = React.useState(0)
-  const [isLoading, setIsLoading] = React.useState(true)
+  const write = useWorkspaceWrite()
 
   // Filtering & Search
   const [searchQuery, setSearchQuery] = React.useState(initialSearch)
@@ -70,72 +76,34 @@ export default function InvoicesPage() {
   const [isDeleting, setIsDeleting] = React.useState(false)
 
   // Stats
-  const [stats, setStats] = React.useState({
-    totalInvoiced: 0,
-    collected: 0,
-    outstanding: 0,
-    overdue: 0,
-  })
+  const result = useWorkspaceQuery<{
+    invoices: Invoice[]; totalCount: number; stats: {totalInvoiced: number, collected: number, outstanding: number, overdue: number}
+  }>(listUrl("invoices", debouncedSearch, statusTab, currentPage))
+  const { invoices = [], totalCount = 0, stats = { totalInvoiced: 0, collected: 0, outstanding: 0, overdue: 0 } } = result.data ?? {}
+  const isLoading = result.isPending
 
   // Debounce search query
   React.useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(searchQuery)
       setCurrentPage(1)
-    }, 400)
+    }, 200)
     return () => clearTimeout(timer)
   }, [searchQuery])
 
-  // Sync state with URL params if they change
-  React.useEffect(() => {
-    const urlStatus = searchParams.get("status") || "all"
-    const urlSearch = searchParams.get("search") || ""
-    setStatusTab(urlStatus)
-    setSearchQuery(urlSearch)
-  }, [searchParams])
 
-  // Fetch Invoices & recalculate summary stats from real data
-  const fetchInvoices = React.useCallback(async () => {
-    setIsLoading(true)
-    try {
-      const urlParams = new URLSearchParams({
-        search: debouncedSearch,
-        status: statusTab,
-        page: currentPage.toString(),
-        limit: limit.toString(),
-      })
-      const res = await fetch(`/api/invoices?${urlParams.toString()}`)
-      if (!res.ok) throw new Error("Failed to load invoices")
-      const data = await res.json()
-      setInvoices(data.invoices || [])
-      setTotalCount(data.totalCount || 0)
 
-      if (data.stats) {
-        setStats(data.stats)
-      }
-    } catch (err: any) {
-      console.error(err)
-      toast.error("Failed to load invoices.")
-    } finally {
-      setIsLoading(false)
-    }
-  }, [debouncedSearch, statusTab, currentPage])
-
-  React.useEffect(() => {
-    fetchInvoices()
-  }, [fetchInvoices])
 
   const handleDeleteInvoice = async () => {
     if (!invoiceToDelete) return
     setIsDeleting(true)
     try {
-      const res = await fetch(`/api/invoices/${invoiceToDelete.id}`, { method: "DELETE" })
+      const res = await write(`/api/invoices/${invoiceToDelete.id}`, { method: "DELETE" })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || "Failed to delete invoice")
       
       toast.success(`Invoice "${invoiceToDelete.invoice_number}" deleted successfully.`)
       setInvoiceToDelete(null)
-      fetchInvoices()
     } catch (err: any) {
       toast.error(err.message || "Could not delete invoice.")
     } finally {
@@ -145,7 +113,7 @@ export default function InvoicesPage() {
 
   const handleMarkPaid = async (id: string, amount: number) => {
     try {
-      const res = await fetch(`/api/invoices/${id}/mark-paid`, {
+      const res = await write(`/api/invoices/${id}/mark-paid`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -161,8 +129,8 @@ export default function InvoicesPage() {
         throw new Error(data.error || "Failed to mark as paid")
       }
 
-      toast.success("Invoice was successfully marked as paid.")
-      fetchInvoices()
+      const { invoice } = await res.json()
+      toast.success(invoice?.status === "paid" ? "Invoice was successfully marked as paid." : "Payment recorded. Check the remaining balance.")
     } catch (err: any) {
       toast.error(err.message || "Could not update payment status.")
     }
@@ -170,13 +138,12 @@ export default function InvoicesPage() {
 
   const handleSendInvoice = async (id: string, invoiceNumber: string) => {
     try {
-      const res = await fetch(`/api/invoices/${id}/send`, { method: "POST" })
+      const res = await write(`/api/invoices/${id}/send`, { method: "POST" })
       if (!res.ok) {
         const data = await res.json()
         throw new Error(data.error || "Failed to dispatch invoice")
       }
       toast.success(`Invoice "${invoiceNumber}" was successfully sent to client.`)
-      fetchInvoices()
     } catch (err: any) {
       toast.error(err.message || "Failed to send invoice.")
     }
@@ -184,7 +151,7 @@ export default function InvoicesPage() {
 
   const handleSendReminder = async (id: string, invoiceNumber: string) => {
     try {
-      const res = await fetch(`/api/invoices/${id}/remind`, { method: "POST" })
+      const res = await write(`/api/invoices/${id}/remind`, { method: "POST" })
       if (!res.ok) {
         const data = await res.json()
         throw new Error(data.error || "Failed to trigger reminder")
@@ -207,6 +174,8 @@ export default function InvoicesPage() {
     }
   }
 
+  if (result.isLoadingError) return <ReadFailure retry={result.refetch} />
+
   return (
     <div className="space-y-6 max-w-6xl mx-auto pb-10">
       
@@ -214,17 +183,18 @@ export default function InvoicesPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-surface-border/50 pb-4">
         <div>
           <h1 className="text-3xl font-extrabold tracking-tight text-ink-black leading-tight">Invoices</h1>
+          <Snapshot at={result.dataUpdatedAt} updating={result.isRefetching} />
           <p className="text-ink-secondary text-sm">Issue itemized bills, capture client receipts, and run auto-reconciliation.</p>
         </div>
         <div className="flex items-center gap-2.5">
-          <Link
+          <Link prefetch={false}
             href="/settings/exports"
             className="bg-[#FAF8F5] hover:bg-cream-200 border border-[#EEE9E4] text-[#0A0A0A] px-4 py-2.5 rounded-button text-xs font-bold gap-2 flex items-center shadow-soft transition-all"
           >
             <Download className="w-4 h-4 text-emerald-600" />
             Tally Export
           </Link>
-          <Link
+          <Link prefetch={false}
             href="/invoices/new"
             className="btn-primary px-4 py-2.5 rounded-button text-xs font-bold gap-2"
           >
@@ -361,7 +331,7 @@ export default function InvoicesPage() {
                         </DropdownMenuItem>
                       )}
                       {["sent", "viewed", "overdue", "partial"].includes(inv.status) && (
-                        <DropdownMenuItem onClick={() => handleMarkPaid(inv.id, Number(inv.total))} className="cursor-pointer text-xs py-2 text-success font-semibold">
+                        <DropdownMenuItem onClick={() => handleMarkPaid(inv.id, Number(inv.balance_due))} className="cursor-pointer text-xs py-2 text-success font-semibold">
                           <CheckCircle className="w-4 h-4 mr-2 text-success" />
                           Mark Paid
                         </DropdownMenuItem>

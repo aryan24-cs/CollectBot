@@ -1,3 +1,4 @@
+import { apiFailure } from "@/lib/apiFailure"
 import { NextRequest, NextResponse } from "next/server"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
 import { requireBusinessUser } from "@/lib/auth/checkRole"
@@ -10,15 +11,15 @@ export async function GET(request: NextRequest) {
     const supabase = getSupabaseServiceRoleClient()
     const { data: departments, error: depError } = await supabase
       .from("departments")
-      .select("*")
+      .select("id, name, description, status, created_at")
       .eq("business_id", business.id)
       .order("created_at", { ascending: false })
 
     if (depError) throw depError
 
     return NextResponse.json(departments)
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Failed to load departments" }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/departments", "Failed to load departments")
   }
 }
 
@@ -30,7 +31,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const { name, description } = body
 
-    if (!name) {
+    if (typeof name !== "string" || !name.trim() || name.length > 150) {
       return NextResponse.json({ error: "Department name is required" }, { status: 400 })
     }
 
@@ -40,7 +41,7 @@ export async function POST(request: NextRequest) {
       .from("departments")
       .insert({
         business_id: business.id,
-        name,
+        name: name.trim(),
         description: description || null,
       })
       .select()
@@ -57,7 +58,7 @@ export async function POST(request: NextRequest) {
     })
 
     return NextResponse.json({ success: true, department }, { status: 201 })
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Failed to create department" }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/departments", "Failed to create department")
   }
 }

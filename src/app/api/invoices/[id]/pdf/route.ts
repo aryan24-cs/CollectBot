@@ -1,3 +1,4 @@
+import { apiFailure } from "@/lib/apiFailure"
 import { NextRequest, NextResponse } from "next/server"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
 import { requireBusinessUser } from "@/lib/auth/checkRole"
@@ -83,8 +84,7 @@ export async function POST(
       url: publicUrl,
       type: docType,
     })
-  } catch (err: any) {
-    console.error("POST /api/invoices/[id]/pdf error:", err)
-    return NextResponse.json({ error: err.message || "Failed to generate PDF" }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/invoices/[id]/pdf", "Failed to generate PDF")
   }
 }

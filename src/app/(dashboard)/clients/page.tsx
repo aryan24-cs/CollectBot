@@ -1,5 +1,8 @@
 "use client"
 
+import { useWorkspaceQuery, useWorkspaceWrite, ReadFailure, Snapshot } from "@/components/layout/WorkspaceData"
+import { listUrl } from "@/lib/workspaceQueries"
+
 import * as React from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -44,9 +47,7 @@ import EmptyState from "@/components/shared/EmptyState"
 
 export default function ClientsPage() {
   const router = useRouter()
-  const [clients, setClients] = React.useState<Client[]>([])
-  const [totalCount, setTotalCount] = React.useState(0)
-  const [isLoading, setIsLoading] = React.useState(true)
+  const write = useWorkspaceWrite()
   
   // Search & Filtering State
   const [searchQuery, setSearchQuery] = React.useState("")
@@ -62,60 +63,27 @@ export default function ClientsPage() {
   const [isDeleting, setIsDeleting] = React.useState(false)
 
   // Stats sums
-  const [stats, setStats] = React.useState({
-    totalClients: 0,
-    outstandingSum: 0,
-    paidSum: 0,
-  })
+  const result = useWorkspaceQuery<{
+    clients: Client[]; totalCount: number; stats: {totalClients: number, outstandingSum: number, paidSum: number}
+  }>(listUrl("clients", debouncedSearch, filterStatus, currentPage, sortBy, sortOrder))
+  const { clients = [], totalCount = 0, stats = { totalClients: 0, outstandingSum: 0, paidSum: 0 } } = result.data ?? {}
+  const isLoading = result.isPending
 
   // Debounce search query
   React.useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(searchQuery)
       setCurrentPage(1)
-    }, 400)
+    }, 200)
     return () => clearTimeout(timer)
   }, [searchQuery])
 
-  // Fetch clients from API
-  const fetchClients = React.useCallback(async () => {
-    setIsLoading(true)
-    try {
-      const urlParams = new URLSearchParams({
-        search: debouncedSearch,
-        filter: filterStatus,
-        page: currentPage.toString(),
-        limit: limit.toString(),
-        sortBy,
-        sortOrder,
-      })
-      const res = await fetch(`/api/clients?${urlParams.toString()}`)
-      if (!res.ok) throw new Error("Failed to fetch clients")
-      
-      const data = await res.json()
-      setClients(data.clients || [])
-      setTotalCount(data.totalCount || 0)
-
-      if (data.stats) {
-        setStats(data.stats)
-      }
-    } catch (err: any) {
-      console.error(err)
-      toast.error("Failed to load clients.")
-    } finally {
-      setIsLoading(false)
-    }
-  }, [debouncedSearch, filterStatus, currentPage, sortBy, sortOrder])
-
-  React.useEffect(() => {
-    fetchClients()
-  }, [fetchClients])
 
   const handleDeleteClient = async () => {
     if (!clientToDelete) return
     setIsDeleting(true)
     try {
-      const res = await fetch(`/api/clients/${clientToDelete.id}`, {
+      const res = await write(`/api/clients/${clientToDelete.id}`, {
         method: "DELETE",
       })
       const data = await res.json()
@@ -126,7 +94,6 @@ export default function ClientsPage() {
 
       toast.success(`Client "${clientToDelete.name}" was successfully deleted.`)
       setClientToDelete(null)
-      fetchClients()
     } catch (err: any) {
       toast.error(err.message || "Could not delete client.")
     } finally {
@@ -146,15 +113,18 @@ export default function ClientsPage() {
 
   const totalPages = Math.ceil(totalCount / limit)
 
+  if (result.isLoadingError) return <ReadFailure retry={result.refetch} />
+
   return (
     <div className="space-y-6 max-w-6xl mx-auto pb-10">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-surface-border/50 pb-4">
         <div>
           <h1 className="text-3xl font-extrabold tracking-tight text-ink-black leading-tight">Clients</h1>
+          <Snapshot at={result.dataUpdatedAt} updating={result.isRefetching} />
           <p className="text-ink-secondary text-sm">Manage contacts, billing addresses, and payment tracking.</p>
         </div>
-        <Link
+        <Link prefetch={false}
           href="/clients/new"
           className="btn-primary px-4 py-2.5 rounded-button text-xs font-bold gap-2"
         >

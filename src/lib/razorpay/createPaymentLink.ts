@@ -1,4 +1,4 @@
-import { razorpay } from "./client"
+import { workspaceGateway } from "./workspace"
 
 interface CreatePaymentLinkParams {
   invoiceId: string
@@ -23,7 +23,9 @@ export async function createPaymentLink({
   businessId,
   dueDate,
 }: CreatePaymentLinkParams): Promise<{ url: string; id: string }> {
-  const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
+  const { client: razorpay } = await workspaceGateway(businessId)
+  const APP_URL = process.env.NEXT_PUBLIC_APP_URL
+  if (!APP_URL) throw new Error("Missing callback origin")
   
   // Convert amount to paise (must be integer)
   const amountInPaise = Math.round(amount * 100)
@@ -31,12 +33,12 @@ export async function createPaymentLink({
   // Calculate expiration date (due_date + 30 days) in Unix timestamp (seconds)
   const due = new Date(dueDate)
   const expireDate = new Date(due.getTime() + 30 * 24 * 60 * 60 * 1000)
-  const expireBy = Math.floor(expireDate.getTime() / 1000)
+  const expireBy = Math.floor(Math.max(expireDate.getTime(), Date.now() + 86400000) / 1000)
 
   // Format customer object. Phone must include country code (e.g. +91) for Indian numbers or be a valid contact
-  const customer: { name: string; contact: string; email?: string } = {
+  const customer: { name: string; contact?: string; email?: string } = {
     name: clientName,
-    contact: clientPhone.startsWith("+") ? clientPhone : `+91${clientPhone.replace(/\D/g, "")}`,
+    contact: !clientPhone ? undefined : clientPhone.startsWith("+") ? clientPhone : `+91${clientPhone.replace(/\D/g, "")}`,
   }
   
   if (clientEmail) {
@@ -68,8 +70,7 @@ export async function createPaymentLink({
       url: paymentLink.short_url,
       id: paymentLink.id,
     }
-  } catch (error: any) {
-    console.error("Razorpay payment link creation failed:", error)
-    throw new Error(error.description || error.message || "Failed to create Razorpay payment link")
+  } catch {
+    throw new Error("Failed to create Razorpay payment link")
   }
 }

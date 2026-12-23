@@ -1,5 +1,5 @@
+import { apiFailure } from "@/lib/apiFailure"
 import { NextRequest, NextResponse } from "next/server"
-import getSupabaseServerClient from "@/lib/supabase/server"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
 import { requireBusinessUser } from "@/lib/auth/checkRole"
 
@@ -13,18 +13,18 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const supabase = await getSupabaseServerClient()
+    const supabase = getSupabaseServiceRoleClient()
     const { data: coupons, error: fetchError } = await supabase
       .from("marketing_coupons")
-      .select("*")
+      .select("id, code, discount_type, discount_value, max_uses, used_count, expires_at, is_active, created_at")
       .eq("business_id", business.id)
       .order("created_at", { ascending: false })
 
     if (fetchError) throw fetchError
 
     return NextResponse.json({ coupons })
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Failed to load coupons." }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/marketing/coupons", "Failed to load coupons.")
   }
 }
 
@@ -75,7 +75,7 @@ export async function POST(request: NextRequest) {
     })
 
     return NextResponse.json({ success: true, coupon }, { status: 201 })
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Failed to create coupon." }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/marketing/coupons", "Failed to create coupon.")
   }
 }

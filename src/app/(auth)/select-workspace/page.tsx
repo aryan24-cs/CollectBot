@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { leaveWorkspace } from "@/components/layout/WorkspaceData"
 import { useRouter } from "next/navigation"
 import { 
   Building2, 
@@ -59,8 +60,7 @@ export default function SelectWorkspacePage() {
         if (!res.ok) throw new Error(data.error || "Failed to switch workspace")
 
         toast.success(`Entering ${data.businessName || "Workspace"}`)
-        router.push(data.destination || fallbackDestination || "/dashboard")
-        router.refresh()
+        leaveWorkspace(data.destination || fallbackDestination || "/dashboard")
       } catch (err: any) {
         toast.error(err.message || "Failed to select workspace")
         setSelectingId(null)
@@ -110,8 +110,7 @@ export default function SelectWorkspacePage() {
 
   const handleLogout = async () => {
     await supabase.auth.signOut()
-    router.push("/login")
-    router.refresh()
+    leaveWorkspace("/login")
   }
 
   const filtered = workspaces.filter((w) =>
@@ -318,7 +317,7 @@ export default function SelectWorkspacePage() {
         {/* Create New Business Option */}
         <div className="text-center pt-4">
           <Link
-            href="/onboarding"
+            href="/onboarding?new=1"
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-dashed border-[#EEE9E4] hover:border-[#1A1A1A] bg-white hover:bg-cream-50 text-xs font-bold text-ink-primary transition-all shadow-soft cursor-pointer"
           >
             <Plus className="w-4 h-4 text-[#E91E63]" />

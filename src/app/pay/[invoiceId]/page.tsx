@@ -41,6 +41,7 @@ export default async function PublicPaymentPage({
       business:businesses(*)
     `)
     .eq("id", invoiceId)
+    .in("status", ["sent", "viewed", "partial", "overdue", "paid"])
     .maybeSingle()
 
   const invoice = invoiceRaw as any
@@ -84,6 +85,7 @@ export default async function PublicPaymentPage({
       .from("invoices")
       .update({ viewed_at: invoice.viewed_at || nowStr, status: invoice.status === "sent" ? "viewed" : invoice.status })
       .eq("id", invoiceId)
+      .eq("status", invoice.status)
 
     try {
       await supabase.from("client_portal_events").insert({
@@ -139,7 +141,6 @@ export default async function PublicPaymentPage({
             <div>
               <span className="text-[10px] uppercase font-bold text-[#6B6B6B] tracking-wider block">Billed To</span>
               <h2 className="text-base font-extrabold text-[#0A0A0A] mt-0.5">{client?.name || "Valued Client"}</h2>
-              <p className="text-xs text-[#6B6B6B]">{client?.email || ""}</p>
             </div>
 
             <div className="text-left sm:text-right">
@@ -196,7 +197,8 @@ export default async function PublicPaymentPage({
           </div>
 
           {/* Interactive Checkout Area */}
-          {!isPaid && (
+          {!isPaid && !invoice.payment_link && <p>Contact the business for an updated payment link.</p>}
+          {!isPaid && invoice.payment_link && (
             <div className="pt-2 space-y-4">
               <div className="bg-[#FAF8F5] border border-[#EEE9E4] p-5 rounded-2xl space-y-3 text-center">
                 <div className="flex items-center justify-center gap-2 text-xs font-bold text-[#0A0A0A]">
@@ -205,7 +207,7 @@ export default async function PublicPaymentPage({
                 </div>
                 
                 <a
-                  href={invoice.payment_link || "#"}
+                  href={invoice.payment_link}
                   className="w-full py-3.5 px-6 rounded-full font-bold text-xs text-white shadow-md flex items-center justify-center gap-2 hover:scale-[1.02] transition-all cursor-pointer no-underline block"
                   style={{ backgroundColor: accentColor }}
                 >
@@ -215,7 +217,7 @@ export default async function PublicPaymentPage({
 
                 <div className="flex items-center justify-center gap-6 text-[10px] font-semibold text-[#6B6B6B] pt-1">
                   <span className="flex items-center gap-1"><Check className="w-3 h-3 text-emerald-600" /> Google Pay / PhonePe / Paytm</span>
-                  <span className="flex items-center gap-1"><Check className="w-3 h-3 text-emerald-600" /> Instant Receipt Generation</span>
+                  <span className="flex items-center gap-1"><Check className="w-3 h-3 text-emerald-600" /> Secure checkout</span>
                 </div>
               </div>
             </div>

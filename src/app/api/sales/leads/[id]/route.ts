@@ -1,3 +1,5 @@
+import { apiFailure } from "@/lib/apiFailure"
+import { validAssignee } from "@/lib/auth/taskValidation"
 import { NextRequest, NextResponse } from "next/server"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
 import { requireBusinessUser } from "@/lib/auth/checkRole"
@@ -17,6 +19,9 @@ export async function PUT(
   try {
     const { id } = await params
     const body = await request.json()
+    if (!await validAssignee(business.id, body.assigned_to)) {
+      return NextResponse.json({ error: "Choose an active workspace assignee" }, { status: 400 })
+    }
     const { name, email, phone, company, source, value, assigned_to, status, notes } = body
 
     const adminDb = getSupabaseServiceRoleClient()
@@ -51,6 +56,7 @@ export async function PUT(
       .from("sales_leads")
       .update(updates)
       .eq("id", id)
+      .eq("business_id", business.id)
       .select()
       .single()
 
@@ -77,8 +83,8 @@ export async function PUT(
     }
 
     return NextResponse.json({ success: true, lead })
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Failed to update CRM lead." }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/sales/leads/[id]", "Failed to update CRM lead.")
   }
 }
 
@@ -115,6 +121,7 @@ export async function DELETE(
       .from("sales_leads")
       .delete()
       .eq("id", id)
+      .eq("business_id", business.id)
 
     if (deleteError) throw deleteError
 
@@ -127,7 +134,7 @@ export async function DELETE(
     })
 
     return NextResponse.json({ success: true })
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Failed to delete CRM lead." }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/sales/leads/[id]", "Failed to delete CRM lead.")
   }
 }

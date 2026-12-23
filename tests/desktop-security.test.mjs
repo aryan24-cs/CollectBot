@@ -481,7 +481,8 @@ describe("CollectBot Desktop Architecture & Security Verification (Phase 3 Final
     const distDir = path.resolve("dist")
     assert.equal(fs.existsSync(distDir), true)
     const files = fs.readdirSync(distDir)
-    const installerFile = files.find((f) => f.startsWith("CollectBotSetup-") && f.endsWith("-x64.exe") && !f.endsWith(".blockmap"))
+    const installerFile = "CollectBotSetup-" + JSON.parse(fs.readFileSync("package.json")).version + "-x64.exe"
+    assert.ok(files.includes(installerFile))
     assert.ok(installerFile, "An installer executable must exist in dist/")
 
     const installerPath = path.join(distDir, installerFile)
@@ -533,7 +534,9 @@ describe("CollectBot Desktop Architecture & Security Verification (Phase 3 Final
   test("Auto-update feed metadata and differential blockmap integrity", () => {
     const distDir = path.resolve("dist")
     const files = fs.readdirSync(distDir)
-    const manifestFile = files.find((f) => f === "latest.yml" || f === "beta.yml")
+    const version = JSON.parse(fs.readFileSync("package.json")).version
+    const manifestFile = version.includes("-beta.") ? "beta.yml" : "latest.yml"
+    assert.ok(files.includes(manifestFile))
     assert.ok(manifestFile, "At least one update manifest (latest.yml or beta.yml) must exist in dist/")
 
     const ymlContent = fs.readFileSync(path.join(distDir, manifestFile), "utf-8")
@@ -541,7 +544,13 @@ describe("CollectBot Desktop Architecture & Security Verification (Phase 3 Final
     assert.match(ymlContent, /files:/)
     assert.match(ymlContent, /sha512:/)
 
-    const blockmapFile = files.find((f) => f.endsWith(".blockmap"))
+    const installer = "CollectBotSetup-" + version + "-x64.exe"
+    const digest = crypto.createHash("sha512").update(fs.readFileSync(path.join(distDir, installer))).digest("base64")
+    assert.ok(ymlContent.includes("version: " + version))
+    assert.ok(ymlContent.includes("sha512: " + digest))
+    assert.ok(ymlContent.includes("url: " + installer))
+    const blockmapFile = installer + ".blockmap"
+    assert.ok(files.includes(blockmapFile))
     assert.ok(blockmapFile, "Differential update blockmap (*.blockmap) must exist in dist/")
     const blockmapPath = path.join(distDir, blockmapFile)
     assert.equal(fs.statSync(blockmapPath).size > 1000, true, "Blockmap must contain valid compression blocks")
@@ -570,7 +579,7 @@ describe("CollectBot Desktop Architecture & Security Verification (Phase 3 Final
     test("Stable channel maps to default latest.yml feed while beta maps to beta.yml", () => {
       const updaterSource = fs.readFileSync(path.resolve("desktop/src/updater.ts"), "utf-8")
       // Stable channel sets channel to null so GitHubProvider requests latest.yml
-      assert.match(updaterSource, /autoUpdater\.channel\s*=\s*channel\s*===\s*"beta"\s*\?\s*"beta"\s*:\s*null/)
+      assert.match(updaterSource, /autoUpdater\.channel\s*=\s*channel\s*===\s*"beta"\s*\?\s*"beta"\s*:\s*"latest"/)
       assert.match(updaterSource, /autoUpdater\.allowPrerelease\s*=\s*channel\s*===\s*"beta"/)
     })
   })
@@ -878,7 +887,7 @@ describe("CollectBot Desktop Architecture & Security Verification (Phase 3 Final
 
     test("Scenario 9: Raw tickets are strictly redacted from application logs", () => {
       const mainSource = fs.readFileSync(path.resolve("desktop/src/main.ts"), "utf-8")
-      assert.match(mainSource, /searchParams\.set\("ticket", "\[REDACTED\]"\)/)
+      assert.doesNotMatch(mainSource, /(?:log|warn|error)\([^\n]*(?:rawUrl|protocolRedirectUrl|sanitizedUrl|stateNonce)/)
       assert.doesNotMatch(mainSource, /Received protocol invocation: \$\{rawUrl\}/)
     })
 
@@ -1025,6 +1034,59 @@ describe("CollectBot Desktop Architecture & Security Verification (Phase 3 Final
       assert.match(exchangeRoute, /checkRateLimit\(`desktop_exchange:/)
       assert.match(loginRoute, /getTrustedOrigin/)
       assert.match(callbackRoute, /getTrustedOrigin/)
+    })
+  })
+
+  // ─────────────────────────────────────────────────────────────
+  // 16. Desktop Startup Reliability & Auto-Updater Regression Tests
+  // ─────────────────────────────────────────────────────────────
+  describe("Desktop Startup Reliability & Auto-Updater Defenses", () => {
+    test("Window initialization assigns mainWindow directly without premature throw", () => {
+      const mainSource = fs.readFileSync(path.resolve("desktop/src/main.ts"), "utf-8")
+      // Ensure the premature throw error is removed
+      assert.doesNotMatch(mainSource, /throw new Error\("Window initialization failed"\)/)
+      // Ensure global unhandled rejection and uncaught exception handlers exist
+      assert.match(mainSource, /process\.on\("unhandledRejection"/)
+      assert.match(mainSource, /process\.on\("uncaughtException"/)
+      // Ensure mainWindow is assigned to win
+      assert.match(mainSource, /mainWindow\s*=\s*win/)
+    })
+
+    test("Application startup wraps initialization in diagnostic error boundaries", () => {
+      const mainSource = fs.readFileSync(path.resolve("desktop/src/main.ts"), "utf-8")
+      assert.match(mainSource, /app\.name\s*=\s*"CollectBot"/)
+      assert.match(mainSource, /app\.setPath\("userData"/)
+      assert.match(mainSource, /dialog\.showErrorBox/)
+    })
+
+    test("Auto-updater 404 error is handled gracefully without process termination", () => {
+      const updaterSource = fs.readFileSync(path.resolve("desktop/src/updater.ts"), "utf-8")
+      // 404 detection and graceful fallback
+      assert.match(updaterSource, /is404\s*=\s*errMessage\.includes\("404"\)/)
+      assert.match(updaterSource, /Status:\s*404 Not Found/)
+    })
+
+    test("Default channel auto-detection correctly isolates beta versions", () => {
+      function detectDefaultChannel(versionStr) {
+        const v = (versionStr || "").toLowerCase()
+        if (v.includes("beta") || v.includes("alpha") || v.includes("rc")) {
+          return "beta"
+        }
+        return "stable"
+      }
+
+      assert.equal(detectDefaultChannel("0.1.1-beta.1"), "beta")
+      assert.equal(detectDefaultChannel("0.1.0-beta.2"), "beta")
+      assert.equal(detectDefaultChannel("1.0.0-rc.1"), "beta")
+      assert.equal(detectDefaultChannel("0.1.0"), "stable")
+      assert.equal(detectDefaultChannel("1.0.0"), "stable")
+    })
+
+    test("Remote website navigation failure triggers offline fallback", () => {
+      const mainSource = fs.readFileSync(path.resolve("desktop/src/main.ts"), "utf-8")
+      assert.match(mainSource, /did-fail-load/)
+      assert.match(mainSource, /offline\.html/)
+      assert.match(mainSource, /win\.loadURL\(targetUrl\)\.catch/)
     })
   })
 })

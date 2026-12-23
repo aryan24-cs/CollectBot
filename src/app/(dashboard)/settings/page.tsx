@@ -1,5 +1,8 @@
 "use client"
 
+import { useWorkspaceWrite } from "@/components/layout/WorkspaceData"
+
+import { useRouter } from "next/navigation"
 import * as React from "react"
 
 import { 
@@ -61,15 +64,8 @@ interface BusinessProfile {
 }
 
 interface NotificationSettings {
-  reminder_7_before: boolean
-  reminder_3_before: boolean
-  reminder_1_before: boolean
-  reminder_due_day: boolean
-  reminder_1_after: boolean
-  reminder_3_after: boolean
-  reminder_7_after: boolean
-  reminder_14_after: boolean
-  channel_whatsapp: boolean
+  before_due_days: number[]
+  owner_overdue_alert: boolean
   channel_email: boolean
   quiet_hours_start: string
   quiet_hours_end: string
@@ -101,6 +97,8 @@ const INDIAN_STATES = [
 ]
 
 export default function SettingsPage() {
+  const write = useWorkspaceWrite()
+  const router = useRouter()
   const [activeTab, setActiveTab] = React.useState<"profile" | "invoice" | "payment" | "notifications" | "plans">("profile")
   
   // Data States
@@ -152,6 +150,7 @@ export default function SettingsPage() {
         setBusiness(bizData)
         setNotifications({
           ...notifData,
+          channel_email: Boolean(notifData.email_enabled && notifData.scheduled_email_opt_in),
           quiet_hours_start: notifData.quiet_hours_start?.slice(0, 5) || "09:00",
           quiet_hours_end: notifData.quiet_hours_end?.slice(0, 5) || "20:00",
         })
@@ -181,7 +180,7 @@ export default function SettingsPage() {
     setIsSaving(true)
     const toastId = toast.loading("Updating configurations...")
     try {
-      const res = await fetch("/api/settings/business", {
+      const res = await write("/api/settings/business", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(business),
@@ -203,7 +202,7 @@ export default function SettingsPage() {
     setIsSaving(true)
     const toastId = toast.loading(`Initiating secure checkout for ${planName} Plan...`)
     try {
-      const res = await fetch("/api/settings/subscription/upgrade", {
+      const res = await write("/api/settings/subscription/upgrade", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ planName }),
@@ -235,7 +234,7 @@ export default function SettingsPage() {
     setIsSaving(true)
     const toastId = toast.loading("Saving notification preferences...")
     try {
-      const res = await fetch("/api/settings", {
+      const res = await write("/api/settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(notifications),
@@ -245,6 +244,7 @@ export default function SettingsPage() {
       
       setNotifications({
         ...data,
+        channel_email: Boolean(data.email_enabled && data.scheduled_email_opt_in),
         quiet_hours_start: data.quiet_hours_start?.slice(0, 5) || "09:00",
         quiet_hours_end: data.quiet_hours_end?.slice(0, 5) || "20:00",
       })
@@ -268,7 +268,7 @@ export default function SettingsPage() {
     const toastId = toast.loading("Uploading business logo...")
 
     try {
-      const res = await fetch("/api/settings/logo", {
+      const res = await write("/api/settings/logo", {
         method: "POST",
         body: formData,
       })
@@ -291,7 +291,7 @@ export default function SettingsPage() {
     setIsSaving(true)
     const toastId = toast.loading(`Inviting ${inviteEmail}...`)
     try {
-      const res = await fetch("/api/settings/team", {
+      const res = await write("/api/settings/team", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: inviteEmail, role: inviteRole }),
@@ -314,7 +314,7 @@ export default function SettingsPage() {
     if (!confirm(`Are you sure you want to remove ${email} from the team?`)) return
     const toastId = toast.loading("Removing team member...")
     try {
-      const res = await fetch(`/api/settings/team?id=${id}`, {
+      const res = await write(`/api/settings/team?id=${id}`, {
         method: "DELETE",
       })
       if (!res.ok) {
@@ -414,7 +414,7 @@ export default function SettingsPage() {
           <div>
             <p className="text-xs font-extrabold uppercase tracking-wider">No active UPI ID Configured</p>
             <p className="text-[11px] font-semibold mt-0.5 leading-relaxed">
-              Your UPI ID is empty. Invoices will default to draft-only mode and sending actions will block until a destination UPI handle is saved.
+              Add a UPI ID to display it on invoices. Online payment links use your payment gateway.
             </p>
           </div>
         </div>
@@ -445,7 +445,7 @@ export default function SettingsPage() {
                 key={tab.id}
                 onClick={() => {
                   if (tab.href) {
-                    window.location.href = tab.href
+                    router.push(tab.href)
                   } else {
                     setActiveTab(tab.id as any)
                   }
@@ -728,12 +728,11 @@ export default function SettingsPage() {
                   <div className="flex items-center justify-between p-3.5 bg-cream-50 rounded-xl">
                     <div>
                       <p className="text-xs font-bold text-ink-black">WhatsApp Reminders</p>
-                      <p className="text-[10px] text-ink-secondary">Send automated WhatsApp notifications directly.</p>
+                      <p className="text-[10px] text-ink-secondary">Automated WhatsApp delivery is unavailable.</p>
                     </div>
                     <input
                       type="checkbox"
-                      checked={notifications.channel_whatsapp}
-                      onChange={(e) => setNotifications({ ...notifications, channel_whatsapp: e.target.checked })}
+                      disabled checked={false} aria-label="WhatsApp reminders unavailable"
                       className="rounded border-surface-border text-brand-600 focus:ring-brand-500 h-4 w-4 bg-white"
                     />
                   </div>
@@ -745,11 +744,34 @@ export default function SettingsPage() {
                     </div>
                     <input
                       type="checkbox"
-                      checked={notifications.channel_email}
+                      aria-label="Email reminders" checked={notifications.channel_email}
                       onChange={(e) => setNotifications({ ...notifications, channel_email: e.target.checked })}
                       className="rounded border-surface-border text-brand-600 focus:ring-brand-500 h-4 w-4 bg-white"
                     />
                   </div>
+                  {notifications.channel_email && (
+                    <fieldset className="rounded-xl border border-surface-border p-4">
+                      <legend className="px-2 text-xs font-semibold">Also remind clients before payment is due</legend>
+                      <div className="flex flex-wrap gap-5 text-sm">
+                        {[7, 3, 1].map(days => {
+                          const selected = notifications.before_due_days ?? []
+                          return (
+                            <label key={days} className="flex items-center gap-2">
+                              <input type="checkbox" checked={selected.includes(days)}
+                                onChange={e => setNotifications({ ...notifications, before_due_days: e.target.checked
+                                  ? [...selected, days] : selected.filter(value => value !== days) })} />
+                              {days} {days === 1 ? "day" : "days"}
+                            </label>
+                          )
+                        })}
+                      </div>
+                    </fieldset>
+                  )}
+                  <label className="flex items-center justify-between gap-4 rounded-xl bg-cream-50 p-3.5 text-xs font-bold">
+                    Email the business when an invoice is 14 days overdue
+                    <input type="checkbox" checked={Boolean(notifications.owner_overdue_alert)}
+                      onChange={e => setNotifications({ ...notifications, owner_overdue_alert: e.target.checked })} />
+                  </label>
                 </CardContent>
               </Card>
             </div>

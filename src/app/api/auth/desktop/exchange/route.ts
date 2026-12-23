@@ -1,16 +1,13 @@
+import { publicSupabaseConfig } from "@/lib/supabase/config"
+import { createChunks, stringToBase64URL } from "@supabase/ssr"
+import { z } from "zod"
 import { NextResponse, type NextRequest } from "next/server"
 import { consumeDesktopAuthTicket } from "@/lib/auth/desktopTickets"
 import { checkRateLimit, getClientIp, buildRateLimitResponse } from "@/lib/security/rateLimit"
 
 function getSupabaseCookieName(): string {
-  const rawUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL || "https://faoetyzqzqqtwatflefk.supabase.co").trim()
-  try {
-    const hostname = new URL(rawUrl).hostname
-    const projectRef = hostname.split(".")[0]
-    return `sb-${projectRef}-auth-token`
-  } catch {
-    return "sb-faoetyzqzqqtwatflefk-auth-token"
-  }
+  const { rawUrl } = publicSupabaseConfig()
+  return `sb-${new URL(rawUrl).hostname.split(".")[0]}-auth-token`
 }
 
 export async function POST(request: NextRequest) {
@@ -21,20 +18,10 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    let body: any
-    try {
-      body = await request.json()
-    } catch {
-      return NextResponse.json({ error: "Malformed or invalid JSON body." }, { status: 400 })
-    }
-
-    const { ticket } = body || {}
-
-    if (!ticket || typeof ticket !== "string") {
-      return NextResponse.json({ error: "Missing authentication ticket." }, { status: 400 })
-    }
-
-    const sessionData = await consumeDesktopAuthTicket(ticket)
+    const key = z.string().regex(/^[a-f0-9]{64}$/)
+    const body = z.object({ ticket: key, verifier: key }).safeParse(await request.json().catch(() => null))
+    if (!body.success) return NextResponse.json({ error: "Invalid sign-in request." }, { status: 400 })
+    const sessionData = await consumeDesktopAuthTicket(body.data.ticket, body.data.verifier)
 
     if (!sessionData) {
       return NextResponse.json(
@@ -46,54 +33,10 @@ export async function POST(request: NextRequest) {
     const { session, activeBusinessId, destination } = sessionData
     const cookieName = getSupabaseCookieName()
 
-    // Construct Supabase SSR serialized session cookie
-    const serializedAuthToken = JSON.stringify([
-      session?.access_token,
-      session?.refresh_token,
-      null,
-      null,
-      null,
-    ])
-
-    const response = NextResponse.json({
-      success: true,
-      destination: destination || "/dashboard",
-      activeBusinessId,
-      session: {
-        access_token: session?.access_token,
-        refresh_token: session?.refresh_token,
-        expires_at: session?.expires_at,
-        user: session?.user,
-      },
-      supabaseCookie: {
-        name: cookieName,
-        value: serializedAuthToken,
-      },
-    })
-
-    // Set Supabase SSR cookie in HTTP response
-    response.cookies.set(cookieName, serializedAuthToken, {
-      path: "/",
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      maxAge: 60 * 60 * 24 * 30, // 30 days
-    })
-
-    // Set active workspace cookie in HTTP response
-    if (activeBusinessId) {
-      response.cookies.set("cb_active_business_id", activeBusinessId, {
-        path: "/",
-        httpOnly: false,
-        sameSite: "lax",
-        secure: process.env.NODE_ENV === "production",
-        maxAge: 60 * 60 * 24 * 30, // 30 days
-      })
-    }
-
-    return response
-  } catch (err: any) {
-    console.error("[DesktopAuth] Ticket exchange error:", err)
+    if (!session?.access_token || !session?.refresh_token) throw new Error("Missing session")
+    const cookies = createChunks(cookieName, "base64-" + stringToBase64URL(JSON.stringify(session)))
+    return NextResponse.json({ destination, activeBusinessId, cookies }, { headers: { "Cache-Control": "no-store" } })
+  } catch {
     return NextResponse.json({ error: "Failed to exchange ticket." }, { status: 500 })
   }
 }

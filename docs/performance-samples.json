@@ -1,0 +1,7233 @@
+{
+  "units": "milliseconds and bytes, Electron working sets in KiB",
+  "conditions": "See performance-benchmark-results.md",
+  "before": {
+    "first": {
+      "ttfb": 1009.2,
+      "js": 1458886,
+      "api": 4,
+      "status": 200,
+      "auth": 35,
+      "queries": 78
+    },
+    "pages": [
+      {
+        "mode": "first",
+        "path": "/clients",
+        "ready": 663.7,
+        "feedback": 5.8,
+        "route": 338.2,
+        "start": 2786.7,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/clients"
+        ],
+        "auth": 8,
+        "sql": 22,
+        "script": 74.262
+      },
+      {
+        "mode": "first",
+        "path": "/invoices",
+        "ready": 551.8,
+        "feedback": 30.3,
+        "route": 30.3,
+        "start": 3623.3,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/invoices"
+        ],
+        "auth": 10,
+        "sql": 24,
+        "script": 56.983
+      },
+      {
+        "mode": "first",
+        "path": "/tasks",
+        "ready": 542.2,
+        "feedback": 1.8,
+        "route": 25.2,
+        "start": 4338.7,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/tasks"
+        ],
+        "auth": 5,
+        "sql": 15,
+        "script": 29.417
+      },
+      {
+        "mode": "first",
+        "path": "/expenses",
+        "ready": 704.3,
+        "feedback": 2.5,
+        "route": 28.3,
+        "start": 5029.9,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/expenses",
+          "/api/settings/business"
+        ],
+        "auth": 7,
+        "sql": 19,
+        "script": 38.31
+      },
+      {
+        "mode": "first",
+        "path": "/settings/departments",
+        "ready": 517.1,
+        "feedback": 2.6,
+        "route": 19.5,
+        "start": 5883.6,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/departments"
+        ],
+        "auth": 5,
+        "sql": 14,
+        "script": 32.54
+      },
+      {
+        "mode": "first",
+        "path": "/approvals",
+        "ready": 525.5,
+        "feedback": 2,
+        "route": 35.5,
+        "start": 6558.1,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/approvals"
+        ],
+        "auth": 5,
+        "sql": 15,
+        "script": 33.274
+      },
+      {
+        "mode": "first",
+        "path": "/reminders",
+        "ready": 627,
+        "feedback": 7.2,
+        "route": 21.2,
+        "start": 7228.9,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/reminders"
+        ],
+        "auth": 5,
+        "sql": 15,
+        "script": 26.811
+      },
+      {
+        "mode": "first",
+        "path": "/dashboard/marketing",
+        "ready": 495.2,
+        "feedback": 1.9,
+        "route": 29.9,
+        "start": 8004.4,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/marketing/campaigns",
+          "/api/marketing/coupons"
+        ],
+        "auth": 7,
+        "sql": 18,
+        "script": 37.776
+      },
+      {
+        "mode": "first",
+        "path": "/dashboard/sales",
+        "ready": 562.4,
+        "feedback": 2,
+        "route": 30.7,
+        "start": 8654.4,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/sales/leads",
+          "/api/employees",
+          "/api/settings/business"
+        ],
+        "auth": 9,
+        "sql": 25,
+        "script": 40.077
+      },
+      {
+        "mode": "first",
+        "path": "/settings/employees",
+        "ready": 585.4,
+        "feedback": 1.9,
+        "route": 19.6,
+        "start": 9380.2,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/employees"
+        ],
+        "auth": 5,
+        "sql": 17,
+        "script": 26.994
+      },
+      {
+        "mode": "first",
+        "path": "/dashboard",
+        "ready": 551.1,
+        "feedback": 2.4,
+        "route": 27.2,
+        "start": 10115.1,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/dashboard/overview"
+        ],
+        "auth": 5,
+        "sql": 20,
+        "script": 25.306
+      },
+      {
+        "mode": "repeat",
+        "path": "/clients",
+        "ready": 539.2,
+        "feedback": 2.4,
+        "route": 29.7,
+        "start": 10811.3,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/clients"
+        ],
+        "auth": 5,
+        "sql": 14,
+        "script": 39.118
+      },
+      {
+        "mode": "repeat",
+        "path": "/invoices",
+        "ready": 527,
+        "feedback": 22,
+        "route": 22,
+        "start": 11506,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/invoices"
+        ],
+        "auth": 5,
+        "sql": 14,
+        "script": 35.202
+      },
+      {
+        "mode": "repeat",
+        "path": "/tasks",
+        "ready": 525.2,
+        "feedback": 1.6,
+        "route": 31.3,
+        "start": 12189.1,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/tasks"
+        ],
+        "auth": 5,
+        "sql": 15,
+        "script": 24.553
+      },
+      {
+        "mode": "repeat",
+        "path": "/expenses",
+        "ready": 677.9,
+        "feedback": 1.7,
+        "route": 23.3,
+        "start": 12869.4,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/expenses",
+          "/api/settings/business"
+        ],
+        "auth": 7,
+        "sql": 19,
+        "script": 28.645
+      },
+      {
+        "mode": "repeat",
+        "path": "/settings/departments",
+        "ready": 491.3,
+        "feedback": 1.7,
+        "route": 24.8,
+        "start": 13689.2,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/departments"
+        ],
+        "auth": 5,
+        "sql": 14,
+        "script": 24.306
+      },
+      {
+        "mode": "repeat",
+        "path": "/approvals",
+        "ready": 513.5,
+        "feedback": 1.6,
+        "route": 20.7,
+        "start": 14333.1,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/approvals"
+        ],
+        "auth": 5,
+        "sql": 15,
+        "script": 17.809
+      },
+      {
+        "mode": "repeat",
+        "path": "/reminders",
+        "ready": 568.7,
+        "feedback": 2.2,
+        "route": 20.3,
+        "start": 14994.5,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/reminders"
+        ],
+        "auth": 5,
+        "sql": 15,
+        "script": 24.065
+      },
+      {
+        "mode": "repeat",
+        "path": "/dashboard/marketing",
+        "ready": 523.6,
+        "feedback": 1.8,
+        "route": 28.5,
+        "start": 15706,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/marketing/campaigns",
+          "/api/marketing/coupons"
+        ],
+        "auth": 7,
+        "sql": 18,
+        "script": 30.547
+      },
+      {
+        "mode": "repeat",
+        "path": "/dashboard/sales",
+        "ready": 508.1,
+        "feedback": 1.9,
+        "route": 27.6,
+        "start": 16371.1,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/sales/leads",
+          "/api/employees",
+          "/api/settings/business"
+        ],
+        "auth": 9,
+        "sql": 25,
+        "script": 33.435
+      },
+      {
+        "mode": "repeat",
+        "path": "/settings/employees",
+        "ready": 576.8,
+        "feedback": 11.5,
+        "route": 11.5,
+        "start": 17035.5,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/employees"
+        ],
+        "auth": 5,
+        "sql": 17,
+        "script": 19.844
+      },
+      {
+        "mode": "repeat",
+        "path": "/dashboard",
+        "ready": 530.8,
+        "feedback": 1.5,
+        "route": 20.8,
+        "start": 17766.4,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/dashboard/overview"
+        ],
+        "auth": 5,
+        "sql": 20,
+        "script": 23.163
+      },
+      {
+        "mode": "repeat",
+        "path": "/clients",
+        "ready": 516.5,
+        "feedback": 2.1,
+        "route": 19.5,
+        "start": 18447,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/clients"
+        ],
+        "auth": 5,
+        "sql": 14,
+        "script": 33.013
+      },
+      {
+        "mode": "repeat",
+        "path": "/invoices",
+        "ready": 543.7,
+        "feedback": 6.7,
+        "route": 26.1,
+        "start": 19122.6,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/invoices"
+        ],
+        "auth": 5,
+        "sql": 14,
+        "script": 39.029
+      },
+      {
+        "mode": "repeat",
+        "path": "/tasks",
+        "ready": 518.2,
+        "feedback": 1.8,
+        "route": 21.5,
+        "start": 19826.6,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/tasks"
+        ],
+        "auth": 5,
+        "sql": 15,
+        "script": 19.133
+      },
+      {
+        "mode": "repeat",
+        "path": "/expenses",
+        "ready": 690.5,
+        "feedback": 2.2,
+        "route": 23.8,
+        "start": 20486.7,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/expenses",
+          "/api/settings/business"
+        ],
+        "auth": 7,
+        "sql": 19,
+        "script": 28.091
+      },
+      {
+        "mode": "repeat",
+        "path": "/settings/departments",
+        "ready": 496.6,
+        "feedback": 1.5,
+        "route": 14.9,
+        "start": 21330.3,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/departments"
+        ],
+        "auth": 5,
+        "sql": 14,
+        "script": 23.036
+      },
+      {
+        "mode": "repeat",
+        "path": "/approvals",
+        "ready": 505.2,
+        "feedback": 1.7,
+        "route": 27.1,
+        "start": 21971.1,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/approvals"
+        ],
+        "auth": 5,
+        "sql": 15,
+        "script": 21.805
+      },
+      {
+        "mode": "repeat",
+        "path": "/reminders",
+        "ready": 571.8,
+        "feedback": 1.7,
+        "route": 30.9,
+        "start": 22621,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/reminders"
+        ],
+        "auth": 5,
+        "sql": 15,
+        "script": 22.096
+      },
+      {
+        "mode": "repeat",
+        "path": "/dashboard/marketing",
+        "ready": 485.7,
+        "feedback": 2.4,
+        "route": 25.8,
+        "start": 23340.1,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/marketing/campaigns",
+          "/api/marketing/coupons"
+        ],
+        "auth": 7,
+        "sql": 18,
+        "script": 25.35
+      },
+      {
+        "mode": "repeat",
+        "path": "/dashboard/sales",
+        "ready": 463.8,
+        "feedback": 1.6,
+        "route": 19.3,
+        "start": 23980.1,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/sales/leads",
+          "/api/employees",
+          "/api/settings/business"
+        ],
+        "auth": 9,
+        "sql": 25,
+        "script": 26.587
+      },
+      {
+        "mode": "repeat",
+        "path": "/settings/employees",
+        "ready": 595.2,
+        "feedback": 1.9,
+        "route": 15.5,
+        "start": 24596.8,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/employees"
+        ],
+        "auth": 5,
+        "sql": 17,
+        "script": 25.65
+      },
+      {
+        "mode": "repeat",
+        "path": "/dashboard",
+        "ready": 556.4,
+        "feedback": 1.7,
+        "route": 23.7,
+        "start": 25335,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/dashboard/overview"
+        ],
+        "auth": 5,
+        "sql": 20,
+        "script": 23.114
+      },
+      {
+        "mode": "repeat",
+        "path": "/clients",
+        "ready": 508.9,
+        "feedback": 2,
+        "route": 27,
+        "start": 26050.3,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/clients"
+        ],
+        "auth": 5,
+        "sql": 14,
+        "script": 33.706
+      },
+      {
+        "mode": "repeat",
+        "path": "/invoices",
+        "ready": 545.1,
+        "feedback": 22.1,
+        "route": 22.1,
+        "start": 26712.3,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/invoices"
+        ],
+        "auth": 5,
+        "sql": 14,
+        "script": 35.166
+      },
+      {
+        "mode": "repeat",
+        "path": "/tasks",
+        "ready": 522.9,
+        "feedback": 1.7,
+        "route": 30.5,
+        "start": 27417.6,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/tasks"
+        ],
+        "auth": 5,
+        "sql": 15,
+        "script": 23.091
+      },
+      {
+        "mode": "repeat",
+        "path": "/expenses",
+        "ready": 660.2,
+        "feedback": 1.6,
+        "route": 26.5,
+        "start": 28081.3,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/expenses",
+          "/api/settings/business"
+        ],
+        "auth": 7,
+        "sql": 19,
+        "script": 25.621
+      },
+      {
+        "mode": "repeat",
+        "path": "/settings/departments",
+        "ready": 488.7,
+        "feedback": 1.9,
+        "route": 22.6,
+        "start": 28884.5,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/departments"
+        ],
+        "auth": 5,
+        "sql": 14,
+        "script": 26.632
+      },
+      {
+        "mode": "repeat",
+        "path": "/approvals",
+        "ready": 523.5,
+        "feedback": 2.1,
+        "route": 29.6,
+        "start": 29516,
+        "requests": [
+          "/api/stats/sidebar",
+          "/api/approvals"
+        ],
+        "auth": 5,
+        "sql": 15,
+        "script": 28.964
+      },
+      {
+        "mode": "repeat",
+        "path": "/reminders",
+        "ready": 556.2,
+        "feedback": 2.2,
+        "route": 18.6,
+        "start": 30188.2,
+        "requests": [],
+        "auth": 5,
+        "sql": 15,
+        "script": 22.972
+      },
+      {
+        "mode": "repeat",
+        "path": "/dashboard/marketing",
+        "ready": 477.2,
+        "feedback": 1.6,
+        "route": 21.9,
+        "start": 30895,
+        "requests": [],
+        "auth": 7,
+        "sql": 18,
+        "script": 23.269
+      },
+      {
+        "mode": "repeat",
+        "path": "/dashboard/sales",
+        "ready": 512.6,
+        "feedback": 1.6,
+        "route": 20.5,
+        "start": 31526,
+        "requests": [],
+        "auth": 9,
+        "sql": 25,
+        "script": 25.691
+      },
+      {
+        "mode": "repeat",
+        "path": "/settings/employees",
+        "ready": 603.4,
+        "feedback": 5.8,
+        "route": 20.6,
+        "start": 32184.9,
+        "requests": [],
+        "auth": 5,
+        "sql": 17,
+        "script": 23.782
+      },
+      {
+        "mode": "repeat",
+        "path": "/dashboard",
+        "ready": 554.7,
+        "feedback": 1.5,
+        "route": 25.4,
+        "start": 32933.3,
+        "requests": [],
+        "auth": 5,
+        "sql": 20,
+        "script": 21.663
+      },
+      {
+        "mode": "repeat",
+        "path": "/clients",
+        "ready": 516.1,
+        "feedback": 1.8,
+        "route": 23.8,
+        "start": 33643.5,
+        "requests": [],
+        "auth": 5,
+        "sql": 14,
+        "script": 36.8
+      },
+      {
+        "mode": "repeat",
+        "path": "/invoices",
+        "ready": 535.7,
+        "feedback": 22.1,
+        "route": 22.1,
+        "start": 34323.7,
+        "requests": [],
+        "auth": 5,
+        "sql": 14,
+        "script": 31.176
+      },
+      {
+        "mode": "repeat",
+        "path": "/tasks",
+        "ready": 510.6,
+        "feedback": 1.8,
+        "route": 22.2,
+        "start": 35009.8,
+        "requests": [],
+        "auth": 5,
+        "sql": 15,
+        "script": 24.085
+      },
+      {
+        "mode": "repeat",
+        "path": "/expenses",
+        "ready": 682.2,
+        "feedback": 2.3,
+        "route": 28.1,
+        "start": 35671.1,
+        "requests": [],
+        "auth": 7,
+        "sql": 19,
+        "script": 30.798
+      },
+      {
+        "mode": "repeat",
+        "path": "/settings/departments",
+        "ready": 491.8,
+        "feedback": 1.4,
+        "route": 25.2,
+        "start": 36494.6,
+        "requests": [],
+        "auth": 5,
+        "sql": 14,
+        "script": 24.87
+      },
+      {
+        "mode": "repeat",
+        "path": "/approvals",
+        "ready": 516.2,
+        "feedback": 1.8,
+        "route": 19.6,
+        "start": 37136.4,
+        "requests": [],
+        "auth": 5,
+        "sql": 15,
+        "script": 18.866
+      },
+      {
+        "mode": "repeat",
+        "path": "/reminders",
+        "ready": 567.3,
+        "feedback": 2.6,
+        "route": 17.3,
+        "start": 37801.7,
+        "requests": [],
+        "auth": 5,
+        "sql": 15,
+        "script": 21.002
+      },
+      {
+        "mode": "repeat",
+        "path": "/dashboard/marketing",
+        "ready": 490.7,
+        "feedback": 1.5,
+        "route": 29.9,
+        "start": 38511.3,
+        "requests": [],
+        "auth": 7,
+        "sql": 18,
+        "script": 27.145
+      },
+      {
+        "mode": "repeat",
+        "path": "/dashboard/sales",
+        "ready": 460.8,
+        "feedback": 15.6,
+        "route": 15.6,
+        "start": 39141.9,
+        "requests": [],
+        "auth": 9,
+        "sql": 25,
+        "script": 24.03
+      },
+      {
+        "mode": "repeat",
+        "path": "/settings/employees",
+        "ready": 583.4,
+        "feedback": 1.8,
+        "route": 18.2,
+        "start": 39751.4,
+        "requests": [],
+        "auth": 5,
+        "sql": 17,
+        "script": 22.745
+      },
+      {
+        "mode": "repeat",
+        "path": "/dashboard",
+        "ready": 529.5,
+        "feedback": 1.6,
+        "route": 20.1,
+        "start": 40488.1,
+        "requests": [],
+        "auth": 5,
+        "sql": 20,
+        "script": 18.569
+      },
+      {
+        "mode": "intent",
+        "path": "/clients",
+        "ready": 509.4,
+        "feedback": 2.3,
+        "route": 25.3,
+        "start": 41652.2,
+        "requests": [],
+        "auth": 5,
+        "sql": 14,
+        "script": 37.023
+      },
+      {
+        "mode": "intent",
+        "path": "/invoices",
+        "ready": 535.2,
+        "feedback": 2.4,
+        "route": 36.6,
+        "start": 42800.1,
+        "requests": [],
+        "auth": 5,
+        "sql": 14,
+        "script": 39.642
+      },
+      {
+        "mode": "intent",
+        "path": "/tasks",
+        "ready": 526.9,
+        "feedback": 1.7,
+        "route": 24.2,
+        "start": 43972.8,
+        "requests": [],
+        "auth": 5,
+        "sql": 15,
+        "script": 22.301
+      },
+      {
+        "mode": "intent",
+        "path": "/expenses",
+        "ready": 687.4,
+        "feedback": 2,
+        "route": 27.5,
+        "start": 45111.4,
+        "requests": [],
+        "auth": 7,
+        "sql": 19,
+        "script": 26.189
+      },
+      {
+        "mode": "intent",
+        "path": "/settings/departments",
+        "ready": 498.1,
+        "feedback": 15,
+        "route": 15,
+        "start": 46416.9,
+        "requests": [],
+        "auth": 5,
+        "sql": 14,
+        "script": 20.297
+      },
+      {
+        "mode": "intent",
+        "path": "/approvals",
+        "ready": 525.4,
+        "feedback": 2.5,
+        "route": 30,
+        "start": 47522.4,
+        "requests": [],
+        "auth": 5,
+        "sql": 15,
+        "script": 24.503
+      },
+      {
+        "mode": "intent",
+        "path": "/reminders",
+        "ready": 556,
+        "feedback": 1.4,
+        "route": 21,
+        "start": 48676.5,
+        "requests": [],
+        "auth": 5,
+        "sql": 15,
+        "script": 21.363
+      },
+      {
+        "mode": "intent",
+        "path": "/dashboard/marketing",
+        "ready": 520.7,
+        "feedback": 1.9,
+        "route": 28,
+        "start": 49859.8,
+        "requests": [],
+        "auth": 7,
+        "sql": 18,
+        "script": 30.435
+      },
+      {
+        "mode": "intent",
+        "path": "/dashboard/sales",
+        "ready": 489.9,
+        "feedback": 2.7,
+        "route": 32.8,
+        "start": 51006.4,
+        "requests": [],
+        "auth": 9,
+        "sql": 25,
+        "script": 37.761
+      },
+      {
+        "mode": "intent",
+        "path": "/settings/employees",
+        "ready": 585.6,
+        "feedback": 1.5,
+        "route": 19.4,
+        "start": 52126.7,
+        "requests": [],
+        "auth": 5,
+        "sql": 17,
+        "script": 21.523
+      },
+      {
+        "mode": "intent",
+        "path": "/dashboard",
+        "ready": 533.2,
+        "feedback": 2.3,
+        "route": 23.5,
+        "start": 53345.9,
+        "requests": [],
+        "auth": 5,
+        "sql": 20,
+        "script": 22.31
+      },
+      {
+        "mode": "throttle",
+        "path": "/clients",
+        "ready": 884.7,
+        "feedback": 11.2,
+        "route": 200.6,
+        "start": 54034.6,
+        "requests": [],
+        "auth": 5,
+        "sql": 14,
+        "script": 352.227
+      },
+      {
+        "mode": "throttle",
+        "path": "/invoices",
+        "ready": 889.9,
+        "feedback": 17.2,
+        "route": 326.5,
+        "start": 55284.2,
+        "requests": [],
+        "auth": 5,
+        "sql": 14,
+        "script": 364.078
+      },
+      {
+        "mode": "throttle",
+        "path": "/tasks",
+        "ready": 763.5,
+        "feedback": 19.5,
+        "route": 385.9,
+        "start": 56521.7,
+        "requests": [],
+        "auth": 5,
+        "sql": 15,
+        "script": 251.012
+      },
+      {
+        "mode": "throttle",
+        "path": "/expenses",
+        "ready": 908.1,
+        "feedback": 15.7,
+        "route": 272.2,
+        "start": 57473.3,
+        "requests": [],
+        "auth": 7,
+        "sql": 19,
+        "script": 223.185
+      },
+      {
+        "mode": "throttle",
+        "path": "/settings/departments",
+        "ready": 764.3,
+        "feedback": 16.3,
+        "route": 143.7,
+        "start": 58569.4,
+        "requests": [],
+        "auth": 5,
+        "sql": 14,
+        "script": 215.4
+      },
+      {
+        "mode": "throttle",
+        "path": "/approvals",
+        "ready": 667.9,
+        "feedback": 24,
+        "route": 267.4,
+        "start": 59514.6,
+        "requests": [],
+        "auth": 5,
+        "sql": 15,
+        "script": 229.459
+      },
+      {
+        "mode": "throttle",
+        "path": "/reminders",
+        "ready": 840.7,
+        "feedback": 16.3,
+        "route": 171,
+        "start": 60370.2,
+        "requests": [],
+        "auth": 5,
+        "sql": 15,
+        "script": 193.819
+      },
+      {
+        "mode": "throttle",
+        "path": "/dashboard/marketing",
+        "ready": 661.2,
+        "feedback": 27,
+        "route": 252.8,
+        "start": 61420.7,
+        "requests": [],
+        "auth": 7,
+        "sql": 18,
+        "script": 191.678
+      },
+      {
+        "mode": "throttle",
+        "path": "/dashboard/sales",
+        "ready": 685.3,
+        "feedback": 9,
+        "route": 163,
+        "start": 62264.8,
+        "requests": [],
+        "auth": 9,
+        "sql": 25,
+        "script": 192.419
+      },
+      {
+        "mode": "throttle",
+        "path": "/settings/employees",
+        "ready": 796.2,
+        "feedback": 11,
+        "route": 129.3,
+        "start": 63177.9,
+        "requests": [],
+        "auth": 5,
+        "sql": 17,
+        "script": 167.623
+      },
+      {
+        "mode": "throttle",
+        "path": "/dashboard",
+        "ready": 694.3,
+        "feedback": 15.7,
+        "route": 197.9,
+        "start": 64140.5,
+        "requests": [],
+        "auth": 5,
+        "sql": 20,
+        "script": 166.967
+      }
+    ],
+    "api": {
+      "dashboard/overview": [
+        {
+          "ms": 259.5748,
+          "bytes": 1682,
+          "auth": 2,
+          "sql": 10
+        },
+        {
+          "ms": 229.9984,
+          "bytes": 1682,
+          "auth": 2,
+          "sql": 10
+        },
+        {
+          "ms": 229.0268,
+          "bytes": 1682,
+          "auth": 2,
+          "sql": 10
+        },
+        {
+          "ms": 228.3759,
+          "bytes": 1682,
+          "auth": 2,
+          "sql": 10
+        },
+        {
+          "ms": 219.5586,
+          "bytes": 1682,
+          "auth": 2,
+          "sql": 10
+        },
+        {
+          "ms": 225.016,
+          "bytes": 1682,
+          "auth": 2,
+          "sql": 10
+        }
+      ],
+      "clients?limit=12": [
+        {
+          "ms": 253.0933,
+          "bytes": 4780,
+          "auth": 2,
+          "sql": 4
+        },
+        {
+          "ms": 192.354,
+          "bytes": 4780,
+          "auth": 2,
+          "sql": 4
+        },
+        {
+          "ms": 188.2716,
+          "bytes": 4780,
+          "auth": 2,
+          "sql": 4
+        },
+        {
+          "ms": 179.3723,
+          "bytes": 4780,
+          "auth": 2,
+          "sql": 4
+        },
+        {
+          "ms": 189.4988,
+          "bytes": 4780,
+          "auth": 2,
+          "sql": 4
+        },
+        {
+          "ms": 185.7356,
+          "bytes": 4780,
+          "auth": 2,
+          "sql": 4
+        }
+      ],
+      "invoices?limit=12": [
+        {
+          "ms": 224.364,
+          "bytes": 9574,
+          "auth": 2,
+          "sql": 4
+        },
+        {
+          "ms": 206.9975,
+          "bytes": 9574,
+          "auth": 2,
+          "sql": 4
+        },
+        {
+          "ms": 200.9413,
+          "bytes": 9574,
+          "auth": 2,
+          "sql": 4
+        },
+        {
+          "ms": 207.7826,
+          "bytes": 9574,
+          "auth": 2,
+          "sql": 4
+        },
+        {
+          "ms": 213.6193,
+          "bytes": 9574,
+          "auth": 2,
+          "sql": 4
+        },
+        {
+          "ms": 199.9338,
+          "bytes": 9574,
+          "auth": 2,
+          "sql": 4
+        }
+      ],
+      "tasks": [
+        {
+          "ms": 215.6574,
+          "bytes": 317,
+          "auth": 2,
+          "sql": 5
+        },
+        {
+          "ms": 201.3928,
+          "bytes": 317,
+          "auth": 2,
+          "sql": 5
+        },
+        {
+          "ms": 203.8375,
+          "bytes": 317,
+          "auth": 2,
+          "sql": 5
+        },
+        {
+          "ms": 206.6265,
+          "bytes": 317,
+          "auth": 2,
+          "sql": 5
+        },
+        {
+          "ms": 203.0684,
+          "bytes": 317,
+          "auth": 2,
+          "sql": 5
+        },
+        {
+          "ms": 202.3265,
+          "bytes": 317,
+          "auth": 2,
+          "sql": 5
+        }
+      ],
+      "expenses": [
+        {
+          "ms": 208.002,
+          "bytes": 370,
+          "auth": 2,
+          "sql": 5
+        },
+        {
+          "ms": 201.3165,
+          "bytes": 370,
+          "auth": 2,
+          "sql": 5
+        },
+        {
+          "ms": 204.1122,
+          "bytes": 370,
+          "auth": 2,
+          "sql": 5
+        },
+        {
+          "ms": 204.3721,
+          "bytes": 370,
+          "auth": 2,
+          "sql": 5
+        },
+        {
+          "ms": 198.6109,
+          "bytes": 370,
+          "auth": 2,
+          "sql": 5
+        },
+        {
+          "ms": 201.7027,
+          "bytes": 370,
+          "auth": 2,
+          "sql": 5
+        }
+      ],
+      "approvals": [
+        {
+          "ms": 223.1869,
+          "bytes": 2,
+          "auth": 2,
+          "sql": 5
+        },
+        {
+          "ms": 201.2056,
+          "bytes": 2,
+          "auth": 2,
+          "sql": 5
+        },
+        {
+          "ms": 202.4504,
+          "bytes": 2,
+          "auth": 2,
+          "sql": 5
+        },
+        {
+          "ms": 202.7839,
+          "bytes": 2,
+          "auth": 2,
+          "sql": 5
+        },
+        {
+          "ms": 206.3631,
+          "bytes": 2,
+          "auth": 2,
+          "sql": 5
+        },
+        {
+          "ms": 203.0816,
+          "bytes": 2,
+          "auth": 2,
+          "sql": 5
+        }
+      ],
+      "departments": [
+        {
+          "ms": 189.3828,
+          "bytes": 179,
+          "auth": 2,
+          "sql": 4
+        },
+        {
+          "ms": 167.8027,
+          "bytes": 179,
+          "auth": 2,
+          "sql": 4
+        },
+        {
+          "ms": 174.9297,
+          "bytes": 179,
+          "auth": 2,
+          "sql": 4
+        },
+        {
+          "ms": 169.1709,
+          "bytes": 179,
+          "auth": 2,
+          "sql": 4
+        },
+        {
+          "ms": 155.3497,
+          "bytes": 179,
+          "auth": 2,
+          "sql": 4
+        },
+        {
+          "ms": 159.6257,
+          "bytes": 179,
+          "auth": 2,
+          "sql": 4
+        }
+      ],
+      "employees": [
+        {
+          "ms": 251.9378,
+          "bytes": 241,
+          "auth": 2,
+          "sql": 7
+        },
+        {
+          "ms": 265.5243,
+          "bytes": 241,
+          "auth": 2,
+          "sql": 7
+        },
+        {
+          "ms": 250.6322,
+          "bytes": 241,
+          "auth": 2,
+          "sql": 7
+        },
+        {
+          "ms": 263.9023,
+          "bytes": 241,
+          "auth": 2,
+          "sql": 7
+        },
+        {
+          "ms": 268.0212,
+          "bytes": 241,
+          "auth": 2,
+          "sql": 7
+        },
+        {
+          "ms": 261.9096,
+          "bytes": 241,
+          "auth": 2,
+          "sql": 7
+        }
+      ],
+      "stats/sidebar": [
+        {
+          "ms": 253.6135,
+          "bytes": 93,
+          "auth": 2,
+          "sql": 8
+        },
+        {
+          "ms": 242.0425,
+          "bytes": 93,
+          "auth": 2,
+          "sql": 8
+        },
+        {
+          "ms": 241.1258,
+          "bytes": 93,
+          "auth": 2,
+          "sql": 8
+        },
+        {
+          "ms": 249.8587,
+          "bytes": 93,
+          "auth": 2,
+          "sql": 8
+        },
+        {
+          "ms": 247.5141,
+          "bytes": 93,
+          "auth": 2,
+          "sql": 8
+        },
+        {
+          "ms": 254.7937,
+          "bytes": 93,
+          "auth": 2,
+          "sql": 8
+        }
+      ],
+      "notifications": [
+        {
+          "ms": 182.914,
+          "bytes": 2,
+          "auth": 2,
+          "sql": 4
+        },
+        {
+          "ms": 170.9103,
+          "bytes": 2,
+          "auth": 2,
+          "sql": 4
+        },
+        {
+          "ms": 167.5587,
+          "bytes": 2,
+          "auth": 2,
+          "sql": 4
+        },
+        {
+          "ms": 173.9438,
+          "bytes": 2,
+          "auth": 2,
+          "sql": 4
+        },
+        {
+          "ms": 170.1817,
+          "bytes": 2,
+          "auth": 2,
+          "sql": 4
+        },
+        {
+          "ms": 172.8923,
+          "bytes": 2,
+          "auth": 2,
+          "sql": 4
+        }
+      ],
+      "settings/business": [
+        {
+          "ms": 175.3104,
+          "bytes": 838,
+          "auth": 2,
+          "sql": 4
+        },
+        {
+          "ms": 175.0738,
+          "bytes": 838,
+          "auth": 2,
+          "sql": 4
+        },
+        {
+          "ms": 164.5588,
+          "bytes": 838,
+          "auth": 2,
+          "sql": 4
+        },
+        {
+          "ms": 170.3679,
+          "bytes": 838,
+          "auth": 2,
+          "sql": 4
+        },
+        {
+          "ms": 171.941,
+          "bytes": 838,
+          "auth": 2,
+          "sql": 4
+        },
+        {
+          "ms": 172.4371,
+          "bytes": 838,
+          "auth": 2,
+          "sql": 4
+        }
+      ],
+      "sales/leads": [
+        {
+          "ms": 175.5606,
+          "bytes": 27,
+          "auth": 2,
+          "sql": 4
+        },
+        {
+          "ms": 172.934,
+          "bytes": 27,
+          "auth": 2,
+          "sql": 4
+        },
+        {
+          "ms": 170.3539,
+          "bytes": 27,
+          "auth": 2,
+          "sql": 4
+        },
+        {
+          "ms": 172.5076,
+          "bytes": 27,
+          "auth": 2,
+          "sql": 4
+        },
+        {
+          "ms": 171.7532,
+          "bytes": 27,
+          "auth": 2,
+          "sql": 4
+        },
+        {
+          "ms": 171.9897,
+          "bytes": 27,
+          "auth": 2,
+          "sql": 4
+        }
+      ],
+      "marketing/campaigns": [
+        {
+          "ms": 174.0323,
+          "bytes": 16,
+          "auth": 2,
+          "sql": 4
+        },
+        {
+          "ms": 171.1218,
+          "bytes": 16,
+          "auth": 2,
+          "sql": 4
+        },
+        {
+          "ms": 169.6456,
+          "bytes": 16,
+          "auth": 2,
+          "sql": 4
+        },
+        {
+          "ms": 169.0791,
+          "bytes": 16,
+          "auth": 2,
+          "sql": 4
+        },
+        {
+          "ms": 169.8376,
+          "bytes": 16,
+          "auth": 2,
+          "sql": 4
+        },
+        {
+          "ms": 170.9613,
+          "bytes": 16,
+          "auth": 2,
+          "sql": 4
+        }
+      ],
+      "reminders": [
+        {
+          "ms": 276.0307,
+          "bytes": 110,
+          "auth": 2,
+          "sql": 5
+        },
+        {
+          "ms": 234.8778,
+          "bytes": 110,
+          "auth": 2,
+          "sql": 5
+        },
+        {
+          "ms": 239.3295,
+          "bytes": 110,
+          "auth": 2,
+          "sql": 5
+        },
+        {
+          "ms": 238.0342,
+          "bytes": 110,
+          "auth": 2,
+          "sql": 5
+        },
+        {
+          "ms": 233.5445,
+          "bytes": 110,
+          "auth": 2,
+          "sql": 5
+        },
+        {
+          "ms": 232.6869,
+          "bytes": 110,
+          "auth": 2,
+          "sql": 5
+        }
+      ]
+    },
+    "assets": {
+      "js": 2897391
+    }
+  },
+  "after": {
+    "pages": [
+      {
+        "mode": "first",
+        "path": "/clients",
+        "ready": 462.2,
+        "feedback": 6.2,
+        "route": 157.8,
+        "start": 1678.1,
+        "requests": [
+          "/api/clients"
+        ],
+        "auth": 2,
+        "sql": 4,
+        "script": 49.705
+      },
+      {
+        "mode": "first",
+        "path": "/invoices",
+        "ready": 429.3,
+        "feedback": 2,
+        "route": 121.5,
+        "start": 2290.4,
+        "requests": [
+          "/api/invoices"
+        ],
+        "auth": 2,
+        "sql": 4,
+        "script": 33.612
+      },
+      {
+        "mode": "first",
+        "path": "/tasks",
+        "ready": 422.2,
+        "feedback": 2.1,
+        "route": 110,
+        "start": 2870.6,
+        "requests": [
+          "/api/tasks"
+        ],
+        "auth": 2,
+        "sql": 5,
+        "script": 20.224
+      },
+      {
+        "mode": "first",
+        "path": "/expenses",
+        "ready": 415.3,
+        "feedback": 2.7,
+        "route": 103.4,
+        "start": 3443.6,
+        "requests": [
+          "/api/expenses"
+        ],
+        "auth": 2,
+        "sql": 5,
+        "script": 18.183
+      },
+      {
+        "mode": "first",
+        "path": "/settings/departments",
+        "ready": 400.1,
+        "feedback": 2.1,
+        "route": 100.6,
+        "start": 4025.1,
+        "requests": [
+          "/api/departments"
+        ],
+        "auth": 2,
+        "sql": 4,
+        "script": 14.249
+      },
+      {
+        "mode": "first",
+        "path": "/approvals",
+        "ready": 404.9,
+        "feedback": 2,
+        "route": 105.3,
+        "start": 4570.2,
+        "requests": [
+          "/api/approvals"
+        ],
+        "auth": 2,
+        "sql": 5,
+        "script": 13.508
+      },
+      {
+        "mode": "first",
+        "path": "/reminders",
+        "ready": 413,
+        "feedback": 1.7,
+        "route": 97,
+        "start": 5128.3,
+        "requests": [
+          "/api/reminders"
+        ],
+        "auth": 2,
+        "sql": 5,
+        "script": 13.542
+      },
+      {
+        "mode": "first",
+        "path": "/dashboard/marketing",
+        "ready": 421.8,
+        "feedback": 2.6,
+        "route": 107.2,
+        "start": 5685.9,
+        "requests": [
+          "/api/marketing/campaigns",
+          "/api/marketing/coupons"
+        ],
+        "auth": 3,
+        "sql": 6,
+        "script": 14.811
+      },
+      {
+        "mode": "first",
+        "path": "/dashboard/sales",
+        "ready": 409.5,
+        "feedback": 2.3,
+        "route": 97.3,
+        "start": 6248.2,
+        "requests": [
+          "/api/sales/leads",
+          "/api/employees"
+        ],
+        "auth": 3,
+        "sql": 9,
+        "script": 17.027
+      },
+      {
+        "mode": "first",
+        "path": "/settings/employees",
+        "ready": 401.9,
+        "feedback": 1.5,
+        "route": 85.2,
+        "start": 6805.5,
+        "requests": [],
+        "auth": 1,
+        "sql": 2,
+        "script": 13.047
+      },
+      {
+        "mode": "first",
+        "path": "/dashboard",
+        "ready": 13.1,
+        "feedback": 0.8,
+        "route": 13.1,
+        "start": 7361.1,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 7.136
+      },
+      {
+        "mode": "repeat",
+        "path": "/clients",
+        "ready": 21.1,
+        "feedback": 21.1,
+        "route": 21.1,
+        "start": 7516.6,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 13.268
+      },
+      {
+        "mode": "repeat",
+        "path": "/invoices",
+        "ready": 25.3,
+        "feedback": 1.3,
+        "route": 25.3,
+        "start": 7690.3,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 15.41
+      },
+      {
+        "mode": "repeat",
+        "path": "/tasks",
+        "ready": 14.7,
+        "feedback": 14.7,
+        "route": 14.7,
+        "start": 7859.6,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 6.639
+      },
+      {
+        "mode": "repeat",
+        "path": "/expenses",
+        "ready": 11.4,
+        "feedback": 11.4,
+        "route": 11.4,
+        "start": 8015.6,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 6.492
+      },
+      {
+        "mode": "repeat",
+        "path": "/settings/departments",
+        "ready": 10.5,
+        "feedback": 10.5,
+        "route": 10.5,
+        "start": 8168.1,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 5.351
+      },
+      {
+        "mode": "repeat",
+        "path": "/approvals",
+        "ready": 15,
+        "feedback": 15,
+        "route": 15,
+        "start": 8325.7,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 6.082
+      },
+      {
+        "mode": "repeat",
+        "path": "/reminders",
+        "ready": 9,
+        "feedback": 9,
+        "route": 9,
+        "start": 8482.6,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 4.864
+      },
+      {
+        "mode": "repeat",
+        "path": "/dashboard/marketing",
+        "ready": 10.5,
+        "feedback": 10.5,
+        "route": 10.5,
+        "start": 8636.2,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 6.43
+      },
+      {
+        "mode": "repeat",
+        "path": "/dashboard/sales",
+        "ready": 10.8,
+        "feedback": 10.8,
+        "route": 10.8,
+        "start": 8796.3,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 5.563
+      },
+      {
+        "mode": "repeat",
+        "path": "/settings/employees",
+        "ready": 10.6,
+        "feedback": 10.6,
+        "route": 10.6,
+        "start": 8950.7,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 5.454
+      },
+      {
+        "mode": "repeat",
+        "path": "/dashboard",
+        "ready": 15.6,
+        "feedback": 15.6,
+        "route": 15.6,
+        "start": 9108.2,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 6.779
+      },
+      {
+        "mode": "repeat",
+        "path": "/clients",
+        "ready": 18.3,
+        "feedback": 18.3,
+        "route": 18.3,
+        "start": 9264.5,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 10.136
+      },
+      {
+        "mode": "repeat",
+        "path": "/invoices",
+        "ready": 23.5,
+        "feedback": 6,
+        "route": 23.5,
+        "start": 9433.6,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 12.762
+      },
+      {
+        "mode": "repeat",
+        "path": "/tasks",
+        "ready": 11.2,
+        "feedback": 11.2,
+        "route": 11.2,
+        "start": 9604.2,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 7.234
+      },
+      {
+        "mode": "repeat",
+        "path": "/expenses",
+        "ready": 9.8,
+        "feedback": 9.8,
+        "route": 9.8,
+        "start": 9764.1,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 5.255
+      },
+      {
+        "mode": "repeat",
+        "path": "/settings/departments",
+        "ready": 8.5,
+        "feedback": 8.5,
+        "route": 8.5,
+        "start": 9917.3,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 4.696
+      },
+      {
+        "mode": "repeat",
+        "path": "/approvals",
+        "ready": 15.2,
+        "feedback": 15.2,
+        "route": 15.2,
+        "start": 10075.1,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 5.863
+      },
+      {
+        "mode": "repeat",
+        "path": "/reminders",
+        "ready": 11.2,
+        "feedback": 11.2,
+        "route": 11.2,
+        "start": 10245.7,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 5.35
+      },
+      {
+        "mode": "repeat",
+        "path": "/dashboard/marketing",
+        "ready": 11.8,
+        "feedback": 11.8,
+        "route": 11.8,
+        "start": 10401.2,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 7.286
+      },
+      {
+        "mode": "repeat",
+        "path": "/dashboard/sales",
+        "ready": 15.1,
+        "feedback": 15.1,
+        "route": 15.1,
+        "start": 10557.9,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 9.421
+      },
+      {
+        "mode": "repeat",
+        "path": "/settings/employees",
+        "ready": 11.3,
+        "feedback": 11.3,
+        "route": 11.3,
+        "start": 10716.1,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 6.812
+      },
+      {
+        "mode": "repeat",
+        "path": "/dashboard",
+        "ready": 18.2,
+        "feedback": 1.7,
+        "route": 18.2,
+        "start": 10871.7,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 8.964
+      },
+      {
+        "mode": "repeat",
+        "path": "/clients",
+        "ready": 21.1,
+        "feedback": 21.1,
+        "route": 21.1,
+        "start": 11044.9,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 12.801
+      },
+      {
+        "mode": "repeat",
+        "path": "/invoices",
+        "ready": 25.7,
+        "feedback": 6.3,
+        "route": 25.7,
+        "start": 11218.3,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 15.048
+      },
+      {
+        "mode": "repeat",
+        "path": "/tasks",
+        "ready": 15.5,
+        "feedback": 15.5,
+        "route": 15.5,
+        "start": 11390.7,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 6.649
+      },
+      {
+        "mode": "repeat",
+        "path": "/expenses",
+        "ready": 10.4,
+        "feedback": 10.4,
+        "route": 10.4,
+        "start": 11547.5,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 5.062
+      },
+      {
+        "mode": "repeat",
+        "path": "/settings/departments",
+        "ready": 9.2,
+        "feedback": 9.2,
+        "route": 9.2,
+        "start": 11699.5,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 4.785
+      },
+      {
+        "mode": "repeat",
+        "path": "/approvals",
+        "ready": 18.8,
+        "feedback": 1,
+        "route": 18.8,
+        "start": 11854.2,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 5.48
+      },
+      {
+        "mode": "repeat",
+        "path": "/reminders",
+        "ready": 9.4,
+        "feedback": 9.4,
+        "route": 9.4,
+        "start": 12015,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 4.792
+      },
+      {
+        "mode": "repeat",
+        "path": "/dashboard/marketing",
+        "ready": 13.1,
+        "feedback": 13.1,
+        "route": 13.1,
+        "start": 12169.9,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 8.68
+      },
+      {
+        "mode": "repeat",
+        "path": "/dashboard/sales",
+        "ready": 14.5,
+        "feedback": 14.5,
+        "route": 14.5,
+        "start": 12329,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 8.617
+      },
+      {
+        "mode": "repeat",
+        "path": "/settings/employees",
+        "ready": 8.8,
+        "feedback": 8.8,
+        "route": 8.8,
+        "start": 12496.9,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 5.397
+      },
+      {
+        "mode": "repeat",
+        "path": "/dashboard",
+        "ready": 15.5,
+        "feedback": 15.5,
+        "route": 15.5,
+        "start": 12656.7,
+        "requests": [
+          "/api/dashboard/overview"
+        ],
+        "auth": 1,
+        "sql": 2,
+        "script": 7.115
+      },
+      {
+        "mode": "repeat",
+        "path": "/clients",
+        "ready": 23.1,
+        "feedback": 6,
+        "route": 23.1,
+        "start": 12815.3,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 12.117
+      },
+      {
+        "mode": "repeat",
+        "path": "/invoices",
+        "ready": 27.9,
+        "feedback": 6.3,
+        "route": 27.9,
+        "start": 12982.9,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 18.281
+      },
+      {
+        "mode": "repeat",
+        "path": "/tasks",
+        "ready": 18.2,
+        "feedback": 1.3,
+        "route": 18.2,
+        "start": 13170,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 7.698
+      },
+      {
+        "mode": "repeat",
+        "path": "/expenses",
+        "ready": 14.9,
+        "feedback": 14.9,
+        "route": 14.9,
+        "start": 13340,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 6.591
+      },
+      {
+        "mode": "repeat",
+        "path": "/settings/departments",
+        "ready": 8.1,
+        "feedback": 8.1,
+        "route": 8.1,
+        "start": 13497.1,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 6.13
+      },
+      {
+        "mode": "repeat",
+        "path": "/approvals",
+        "ready": 7,
+        "feedback": 7,
+        "route": 7,
+        "start": 13649.5,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 5.095
+      },
+      {
+        "mode": "repeat",
+        "path": "/reminders",
+        "ready": 15.9,
+        "feedback": 15.9,
+        "route": 15.9,
+        "start": 13806.2,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 5.255
+      },
+      {
+        "mode": "repeat",
+        "path": "/dashboard/marketing",
+        "ready": 9.4,
+        "feedback": 9.4,
+        "route": 9.4,
+        "start": 13962.6,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 5.647
+      },
+      {
+        "mode": "repeat",
+        "path": "/dashboard/sales",
+        "ready": 9.1,
+        "feedback": 9.1,
+        "route": 9.1,
+        "start": 14115.7,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 4.13
+      },
+      {
+        "mode": "repeat",
+        "path": "/settings/employees",
+        "ready": 14.7,
+        "feedback": 14.7,
+        "route": 14.7,
+        "start": 14273.3,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 6.898
+      },
+      {
+        "mode": "repeat",
+        "path": "/dashboard",
+        "ready": 11.2,
+        "feedback": 11.2,
+        "route": 11.2,
+        "start": 14443.1,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 5.174
+      },
+      {
+        "mode": "intent",
+        "path": "/clients",
+        "ready": 21.1,
+        "feedback": 0.8,
+        "route": 21.1,
+        "start": 15076.7,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 13.454
+      },
+      {
+        "mode": "intent",
+        "path": "/invoices",
+        "ready": 20.6,
+        "feedback": 1.1,
+        "route": 20.6,
+        "start": 15701.7,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 12.959
+      },
+      {
+        "mode": "intent",
+        "path": "/tasks",
+        "ready": 14.7,
+        "feedback": 0.6,
+        "route": 14.7,
+        "start": 16321.9,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 7.066
+      },
+      {
+        "mode": "intent",
+        "path": "/expenses",
+        "ready": 13.2,
+        "feedback": 0.9,
+        "route": 13.2,
+        "start": 16944.6,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 6.15
+      },
+      {
+        "mode": "intent",
+        "path": "/settings/departments",
+        "ready": 13.5,
+        "feedback": 0.9,
+        "route": 13.5,
+        "start": 17572.9,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 6.005
+      },
+      {
+        "mode": "intent",
+        "path": "/approvals",
+        "ready": 8.5,
+        "feedback": 0.6,
+        "route": 8.5,
+        "start": 18195.6,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 5.663
+      },
+      {
+        "mode": "intent",
+        "path": "/reminders",
+        "ready": 8.7,
+        "feedback": 8.7,
+        "route": 8.7,
+        "start": 18821.8,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 4.713
+      },
+      {
+        "mode": "intent",
+        "path": "/dashboard/marketing",
+        "ready": 11,
+        "feedback": 0.9,
+        "route": 11,
+        "start": 19442.9,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 6.104
+      },
+      {
+        "mode": "intent",
+        "path": "/dashboard/sales",
+        "ready": 17.9,
+        "feedback": 0.8,
+        "route": 17.9,
+        "start": 20067.1,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 6.833
+      },
+      {
+        "mode": "intent",
+        "path": "/settings/employees",
+        "ready": 9.6,
+        "feedback": 0.9,
+        "route": 9.6,
+        "start": 20692.1,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 6.105
+      },
+      {
+        "mode": "intent",
+        "path": "/dashboard",
+        "ready": 18,
+        "feedback": 1,
+        "route": 18,
+        "start": 21316.1,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 4.846
+      },
+      {
+        "mode": "throttle",
+        "path": "/clients",
+        "ready": 163.3,
+        "feedback": 12.1,
+        "route": 163.3,
+        "start": 21493.5,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 91.057
+      },
+      {
+        "mode": "throttle",
+        "path": "/invoices",
+        "ready": 289.5,
+        "feedback": 12.3,
+        "route": 289.5,
+        "start": 21882.5,
+        "requests": [
+          "/api/invoices"
+        ],
+        "auth": 1,
+        "sql": 2,
+        "script": 164.304
+      },
+      {
+        "mode": "throttle",
+        "path": "/tasks",
+        "ready": 114.9,
+        "feedback": 13.8,
+        "route": 114.9,
+        "start": 22389.8,
+        "requests": [
+          "/api/tasks"
+        ],
+        "auth": 1,
+        "sql": 3,
+        "script": 58.696
+      },
+      {
+        "mode": "throttle",
+        "path": "/expenses",
+        "ready": 100.5,
+        "feedback": 12.3,
+        "route": 100.5,
+        "start": 22678.2,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 46.029
+      },
+      {
+        "mode": "throttle",
+        "path": "/settings/departments",
+        "ready": 95.6,
+        "feedback": 7,
+        "route": 95.6,
+        "start": 22963.5,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 44.754
+      },
+      {
+        "mode": "throttle",
+        "path": "/approvals",
+        "ready": 94.3,
+        "feedback": 7.6,
+        "route": 94.3,
+        "start": 23248.8,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 60.808
+      },
+      {
+        "mode": "throttle",
+        "path": "/reminders",
+        "ready": 116.4,
+        "feedback": 15.1,
+        "route": 116.4,
+        "start": 23515.4,
+        "requests": [
+          "/api/reminders"
+        ],
+        "auth": 1,
+        "sql": 3,
+        "script": 53.3
+      },
+      {
+        "mode": "throttle",
+        "path": "/dashboard/marketing",
+        "ready": 78.5,
+        "feedback": 5.9,
+        "route": 78.5,
+        "start": 23816.4,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 42.629
+      },
+      {
+        "mode": "throttle",
+        "path": "/dashboard/sales",
+        "ready": 91.5,
+        "feedback": 9.8,
+        "route": 91.5,
+        "start": 24063.5,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 45.364
+      },
+      {
+        "mode": "throttle",
+        "path": "/settings/employees",
+        "ready": 72.8,
+        "feedback": 7.3,
+        "route": 72.8,
+        "start": 24347.2,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 41.677
+      },
+      {
+        "mode": "throttle",
+        "path": "/dashboard",
+        "ready": 80.5,
+        "feedback": 10.7,
+        "route": 80.5,
+        "start": 24596.8,
+        "requests": [
+          "/api/dashboard/overview"
+        ],
+        "auth": 1,
+        "sql": 2,
+        "script": 48.966
+      }
+    ],
+    "api": {
+      "dashboard/overview": [
+        {
+          "dbMs": 6.8237,
+          "authMs": 31.9326,
+          "ms": 123.0393,
+          "bytes": 2832,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=34.4, access;dur=32.8, db;dur=33.4, json;dur=0.2, total;dur=100.9"
+        },
+        {
+          "dbMs": 6.595,
+          "authMs": 23.3093,
+          "ms": 101.5671,
+          "bytes": 2832,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=26.0, access;dur=32.4, db;dur=33.7, json;dur=0.2, total;dur=92.3"
+        },
+        {
+          "dbMs": 8.2571,
+          "authMs": 27.9841,
+          "ms": 112.7416,
+          "bytes": 2832,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=31.0, access;dur=31.9, db;dur=36.7, json;dur=0.3, total;dur=99.9"
+        },
+        {
+          "dbMs": 4.7518,
+          "authMs": 23.3253,
+          "ms": 104.1203,
+          "bytes": 2832,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=26.5, access;dur=32.5, db;dur=33.1, json;dur=0.2, total;dur=92.3"
+        },
+        {
+          "dbMs": 5.3098,
+          "authMs": 30.9933,
+          "ms": 111.5488,
+          "bytes": 2832,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=33.5, access;dur=33.0, db;dur=35.2, json;dur=0.3, total;dur=102.1"
+        },
+        {
+          "dbMs": 3.5335,
+          "authMs": 28.8653,
+          "ms": 105.4179,
+          "bytes": 2832,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=31.5, access;dur=32.4, db;dur=33.3, json;dur=0.1, total;dur=97.4"
+        }
+      ],
+      "clients?limit=12": [
+        {
+          "dbMs": 3.5749,
+          "authMs": 19.05,
+          "ms": 92.6446,
+          "bytes": 4839,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=21.7, access;dur=32.1, db;dur=31.2, json;dur=0.2, total;dur=85.1"
+        },
+        {
+          "dbMs": 3.3784,
+          "authMs": 18.9622,
+          "ms": 94.7317,
+          "bytes": 4839,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=21.1, access;dur=33.3, db;dur=32.0, json;dur=0.2, total;dur=86.6"
+        },
+        {
+          "dbMs": 3.5556,
+          "authMs": 32.0452,
+          "ms": 108.4057,
+          "bytes": 4839,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=34.8, access;dur=31.8, db;dur=32.6, json;dur=0.1, total;dur=99.3"
+        },
+        {
+          "dbMs": 4.0073,
+          "authMs": 18.7728,
+          "ms": 93.5126,
+          "bytes": 4839,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=21.4, access;dur=32.2, db;dur=32.3, json;dur=0.2, total;dur=86.0"
+        },
+        {
+          "dbMs": 4.5068,
+          "authMs": 17.7767,
+          "ms": 92.7645,
+          "bytes": 4839,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=20.2, access;dur=32.2, db;dur=32.6, json;dur=0.1, total;dur=85.2"
+        },
+        {
+          "dbMs": 3.9522,
+          "authMs": 18.5783,
+          "ms": 95.9139,
+          "bytes": 4839,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=20.8, access;dur=33.2, db;dur=33.2, json;dur=0.2, total;dur=87.4"
+        }
+      ],
+      "invoices?limit=12": [
+        {
+          "dbMs": 4.1316,
+          "authMs": 28.9142,
+          "ms": 105.1639,
+          "bytes": 4918,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=32.0, access;dur=32.0, db;dur=31.4, json;dur=0.1, total;dur=95.5"
+        },
+        {
+          "dbMs": 4.0684,
+          "authMs": 19.681,
+          "ms": 93.8183,
+          "bytes": 4918,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=22.1, access;dur=32.8, db;dur=32.3, json;dur=0.1, total;dur=87.2"
+        },
+        {
+          "dbMs": 3.6844,
+          "authMs": 18.5122,
+          "ms": 93.4173,
+          "bytes": 4918,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=20.7, access;dur=32.3, db;dur=33.2, json;dur=0.2, total;dur=86.4"
+        },
+        {
+          "dbMs": 5.7197,
+          "authMs": 19.4042,
+          "ms": 96.9892,
+          "bytes": 4918,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=21.6, access;dur=33.6, db;dur=34.0, json;dur=0.2, total;dur=89.5"
+        },
+        {
+          "dbMs": 3.273,
+          "authMs": 17.9317,
+          "ms": 92.1426,
+          "bytes": 4918,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=20.8, access;dur=31.9, db;dur=32.0, json;dur=0.1, total;dur=84.7"
+        },
+        {
+          "dbMs": 4.3353,
+          "authMs": 18.3839,
+          "ms": 95.374,
+          "bytes": 4918,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=21.1, access;dur=33.0, db;dur=33.1, json;dur=0.2, total;dur=87.4"
+        }
+      ],
+      "tasks": [
+        {
+          "dbMs": 3.4983,
+          "authMs": 18.4715,
+          "ms": 91.9011,
+          "bytes": 317,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 2.9869,
+          "authMs": 20.9163,
+          "ms": 93.5384,
+          "bytes": 317,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 2.9757,
+          "authMs": 18.0779,
+          "ms": 93.2871,
+          "bytes": 317,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 3.3852,
+          "authMs": 20.0691,
+          "ms": 94.4118,
+          "bytes": 317,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 3.3159,
+          "authMs": 19.9929,
+          "ms": 92.3163,
+          "bytes": 317,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 2.7042,
+          "authMs": 21.5704,
+          "ms": 95.4504,
+          "bytes": 317,
+          "auth": 1,
+          "sql": 3
+        }
+      ],
+      "expenses": [
+        {
+          "dbMs": 3.5254,
+          "authMs": 20.6812,
+          "ms": 94.2521,
+          "bytes": 370,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 2.92,
+          "authMs": 20.343,
+          "ms": 94.9857,
+          "bytes": 370,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 3.583,
+          "authMs": 20.3512,
+          "ms": 96.5771,
+          "bytes": 370,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 3.3759,
+          "authMs": 18.2279,
+          "ms": 92.6502,
+          "bytes": 370,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 3.397,
+          "authMs": 19.6221,
+          "ms": 92.0813,
+          "bytes": 370,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 3.8119,
+          "authMs": 20.7091,
+          "ms": 94.5322,
+          "bytes": 370,
+          "auth": 1,
+          "sql": 3
+        }
+      ],
+      "approvals": [
+        {
+          "dbMs": 3.4271,
+          "authMs": 17.9087,
+          "ms": 90.9306,
+          "bytes": 2,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 3.3773,
+          "authMs": 20.531,
+          "ms": 92.8384,
+          "bytes": 2,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 3.5675,
+          "authMs": 21.5679,
+          "ms": 95.1052,
+          "bytes": 2,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 3.4824,
+          "authMs": 20.7482,
+          "ms": 95.7936,
+          "bytes": 2,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 3.6368,
+          "authMs": 18.5275,
+          "ms": 92.0365,
+          "bytes": 2,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 3.2069,
+          "authMs": 19.5534,
+          "ms": 93.1217,
+          "bytes": 2,
+          "auth": 1,
+          "sql": 3
+        }
+      ],
+      "departments": [
+        {
+          "dbMs": 2.3164,
+          "authMs": 19.9746,
+          "ms": 92.075,
+          "bytes": 197,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 2.8495,
+          "authMs": 21.2708,
+          "ms": 94.3042,
+          "bytes": 197,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 3.2967,
+          "authMs": 19.5655,
+          "ms": 97.2955,
+          "bytes": 197,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 2.521,
+          "authMs": 33.1589,
+          "ms": 105.1906,
+          "bytes": 197,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 2.4019,
+          "authMs": 22.0176,
+          "ms": 95.8002,
+          "bytes": 197,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 2.8718,
+          "authMs": 20.1946,
+          "ms": 93.7566,
+          "bytes": 197,
+          "auth": 1,
+          "sql": 2
+        }
+      ],
+      "employees": [
+        {
+          "dbMs": 5.2472,
+          "authMs": 20.8,
+          "ms": 97.4191,
+          "bytes": 259,
+          "auth": 1,
+          "sql": 5
+        },
+        {
+          "dbMs": 4.2822,
+          "authMs": 34.1773,
+          "ms": 109.0648,
+          "bytes": 259,
+          "auth": 1,
+          "sql": 5
+        },
+        {
+          "dbMs": 4.6154,
+          "authMs": 18.5978,
+          "ms": 94.6652,
+          "bytes": 259,
+          "auth": 1,
+          "sql": 5
+        },
+        {
+          "dbMs": 4.0541,
+          "authMs": 17.7667,
+          "ms": 94.0278,
+          "bytes": 259,
+          "auth": 1,
+          "sql": 5
+        },
+        {
+          "dbMs": 4.3371,
+          "authMs": 19.8652,
+          "ms": 94.5187,
+          "bytes": 259,
+          "auth": 1,
+          "sql": 5
+        },
+        {
+          "dbMs": 4.3998,
+          "authMs": 19.1492,
+          "ms": 93.2243,
+          "bytes": 259,
+          "auth": 1,
+          "sql": 5
+        }
+      ],
+      "stats/sidebar": [
+        {
+          "dbMs": 3.6266,
+          "authMs": 33.1949,
+          "ms": 108.0072,
+          "bytes": 93,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=35.5, access;dur=33.6, db;dur=31.5, json;dur=0.1, total;dur=100.8"
+        },
+        {
+          "dbMs": 3.2323,
+          "authMs": 19.9224,
+          "ms": 94.9916,
+          "bytes": 93,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=21.9, access;dur=34.2, db;dur=32.2, json;dur=0.1, total;dur=88.4"
+        },
+        {
+          "dbMs": 3.233,
+          "authMs": 33.1015,
+          "ms": 105.8804,
+          "bytes": 93,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=35.4, access;dur=32.2, db;dur=30.7, json;dur=0.1, total;dur=98.5"
+        },
+        {
+          "dbMs": 2.6156,
+          "authMs": 21.5549,
+          "ms": 95.1308,
+          "bytes": 93,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=23.9, access;dur=33.2, db;dur=31.2, json;dur=0.1, total;dur=88.4"
+        },
+        {
+          "dbMs": 3.157,
+          "authMs": 32.1004,
+          "ms": 109.9564,
+          "bytes": 93,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=34.4, access;dur=33.2, db;dur=30.9, json;dur=0.1, total;dur=98.6"
+        },
+        {
+          "dbMs": 4.0759,
+          "authMs": 21.0283,
+          "ms": 93.4608,
+          "bytes": 93,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=23.4, access;dur=33.6, db;dur=30.3, json;dur=0.1, total;dur=87.5"
+        }
+      ],
+      "notifications": [
+        {
+          "dbMs": 2.3096,
+          "authMs": 33.2583,
+          "ms": 108.6546,
+          "bytes": 2,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 2.715,
+          "authMs": 19.7475,
+          "ms": 94.142,
+          "bytes": 2,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 3.3698,
+          "authMs": 21.2055,
+          "ms": 94.3271,
+          "bytes": 2,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 3.5876,
+          "authMs": 19.2329,
+          "ms": 91.3509,
+          "bytes": 2,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 2.7731,
+          "authMs": 21.2618,
+          "ms": 93.5753,
+          "bytes": 2,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 3.1256,
+          "authMs": 19.7589,
+          "ms": 93.6504,
+          "bytes": 2,
+          "auth": 1,
+          "sql": 2
+        }
+      ],
+      "settings/business": [
+        {
+          "dbMs": 2.4419,
+          "authMs": 30.8146,
+          "ms": 107.7088,
+          "bytes": 838,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 1.8813,
+          "authMs": 21.1578,
+          "ms": 95.1687,
+          "bytes": 838,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 3.4585,
+          "authMs": 22.0972,
+          "ms": 96.0601,
+          "bytes": 838,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 2.0984,
+          "authMs": 19.6847,
+          "ms": 92.309,
+          "bytes": 838,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 1.8362,
+          "authMs": 20.627,
+          "ms": 94.4708,
+          "bytes": 838,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 2.6879,
+          "authMs": 21.3311,
+          "ms": 95.8503,
+          "bytes": 838,
+          "auth": 1,
+          "sql": 2
+        }
+      ],
+      "sales/leads": [
+        {
+          "dbMs": 1.9007,
+          "authMs": 19.9174,
+          "ms": 93.3348,
+          "bytes": 27,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 2.8092,
+          "authMs": 22.1835,
+          "ms": 96.1058,
+          "bytes": 27,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 3.2486,
+          "authMs": 20.6808,
+          "ms": 95.2834,
+          "bytes": 27,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 1.9546,
+          "authMs": 21.5485,
+          "ms": 94.6348,
+          "bytes": 27,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 2.105,
+          "authMs": 21.7865,
+          "ms": 94.7367,
+          "bytes": 27,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 2.7588,
+          "authMs": 22.4232,
+          "ms": 96.8499,
+          "bytes": 27,
+          "auth": 1,
+          "sql": 2
+        }
+      ],
+      "marketing/campaigns": [
+        {
+          "dbMs": 3.4436,
+          "authMs": 19.8508,
+          "ms": 93.3431,
+          "bytes": 16,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 2.6265,
+          "authMs": 22.0412,
+          "ms": 95.6775,
+          "bytes": 16,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 2.9993,
+          "authMs": 21.6181,
+          "ms": 96.174,
+          "bytes": 16,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 2.7713,
+          "authMs": 20.8819,
+          "ms": 93.1192,
+          "bytes": 16,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 2.664,
+          "authMs": 22.3646,
+          "ms": 96.7154,
+          "bytes": 16,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 2.5861,
+          "authMs": 21.3928,
+          "ms": 95.2398,
+          "bytes": 16,
+          "auth": 1,
+          "sql": 2
+        }
+      ],
+      "reminders": [
+        {
+          "dbMs": 20.4448,
+          "authMs": 20.8303,
+          "ms": 119.7377,
+          "bytes": 110,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 19.6933,
+          "authMs": 27.5897,
+          "ms": 121.5062,
+          "bytes": 110,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 18.3592,
+          "authMs": 32.9339,
+          "ms": 128.1924,
+          "bytes": 110,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 21.6947,
+          "authMs": 31.2151,
+          "ms": 132.7851,
+          "bytes": 110,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 17.3966,
+          "authMs": 24.6004,
+          "ms": 117.6734,
+          "bytes": 110,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 17.9942,
+          "authMs": 32.2934,
+          "ms": 124.7521,
+          "bytes": 110,
+          "auth": 1,
+          "sql": 3
+        }
+      ]
+    },
+    "assets": {
+      "js": 2953299
+    },
+    "first": {
+      "ttfb": 551.3,
+      "js": 1090052,
+      "api": 2,
+      "status": 200,
+      "auth": 4,
+      "queries": 8
+    }
+  },
+  "firstCacheExperiment": [
+    {
+      "mode": "first",
+      "path": "/clients",
+      "ready": 462.2,
+      "feedback": 5.5,
+      "route": 158.4,
+      "start": 1562.2,
+      "requests": [
+        "/api/clients"
+      ],
+      "auth": 2,
+      "sql": 4,
+      "script": 42.835
+    },
+    {
+      "mode": "first",
+      "path": "/invoices",
+      "ready": 414.3,
+      "feedback": 2.5,
+      "route": 99.6,
+      "start": 2169.8,
+      "requests": [
+        "/api/invoices"
+      ],
+      "auth": 2,
+      "sql": 4,
+      "script": 30.359
+    },
+    {
+      "mode": "first",
+      "path": "/tasks",
+      "ready": 427.8,
+      "feedback": 2.1,
+      "route": 107.9,
+      "start": 2745.7,
+      "requests": [
+        "/api/tasks"
+      ],
+      "auth": 2,
+      "sql": 5,
+      "script": 17.812
+    },
+    {
+      "mode": "first",
+      "path": "/expenses",
+      "ready": 411.1,
+      "feedback": 2,
+      "route": 110.9,
+      "start": 3321.7,
+      "requests": [
+        "/api/expenses"
+      ],
+      "auth": 2,
+      "sql": 5,
+      "script": 14.535
+    },
+    {
+      "mode": "first",
+      "path": "/settings/departments",
+      "ready": 398.4,
+      "feedback": 2.4,
+      "route": 94.5,
+      "start": 3889.6,
+      "requests": [
+        "/api/departments"
+      ],
+      "auth": 2,
+      "sql": 4,
+      "script": 14.023
+    },
+    {
+      "mode": "first",
+      "path": "/approvals",
+      "ready": 402.1,
+      "feedback": 2.3,
+      "route": 102,
+      "start": 4430.1,
+      "requests": [
+        "/api/approvals"
+      ],
+      "auth": 2,
+      "sql": 5,
+      "script": 11.941
+    },
+    {
+      "mode": "first",
+      "path": "/reminders",
+      "ready": 414.1,
+      "feedback": 2.2,
+      "route": 107.8,
+      "start": 4974.6,
+      "requests": [
+        "/api/reminders"
+      ],
+      "auth": 2,
+      "sql": 5,
+      "script": 10.275
+    },
+    {
+      "mode": "first",
+      "path": "/dashboard/marketing",
+      "ready": 427.5,
+      "feedback": 2.3,
+      "route": 111.8,
+      "start": 5537.8,
+      "requests": [
+        "/api/marketing/campaigns",
+        "/api/marketing/coupons"
+      ],
+      "auth": 3,
+      "sql": 6,
+      "script": 13.442
+    },
+    {
+      "mode": "first",
+      "path": "/dashboard/sales",
+      "ready": 400.6,
+      "feedback": 2.3,
+      "route": 101.4,
+      "start": 6114.1,
+      "requests": [
+        "/api/sales/leads",
+        "/api/employees"
+      ],
+      "auth": 3,
+      "sql": 9,
+      "script": 12.86
+    },
+    {
+      "mode": "first",
+      "path": "/settings/employees",
+      "ready": 406.8,
+      "feedback": 1.4,
+      "route": 106.4,
+      "start": 6658,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 12.626
+    },
+    {
+      "mode": "first",
+      "path": "/dashboard",
+      "ready": 312.3,
+      "feedback": 1.3,
+      "route": 9.3,
+      "start": 7204.7,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 9.143
+    },
+    {
+      "mode": "repeat",
+      "path": "/clients",
+      "ready": 317,
+      "feedback": 1.5,
+      "route": 17.2,
+      "start": 7663.5,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 17.696
+    },
+    {
+      "mode": "repeat",
+      "path": "/invoices",
+      "ready": 314.5,
+      "feedback": 1.1,
+      "route": 11.8,
+      "start": 8118.8,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 15.187
+    },
+    {
+      "mode": "repeat",
+      "path": "/tasks",
+      "ready": 337.5,
+      "feedback": 1.3,
+      "route": 21.1,
+      "start": 8575.8,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 10.533
+    },
+    {
+      "mode": "repeat",
+      "path": "/expenses",
+      "ready": 331.6,
+      "feedback": 1.3,
+      "route": 15.2,
+      "start": 9064.8,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 10.249
+    },
+    {
+      "mode": "repeat",
+      "path": "/settings/departments",
+      "ready": 311.9,
+      "feedback": 1,
+      "route": 12,
+      "start": 9534.5,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 8.058
+    },
+    {
+      "mode": "repeat",
+      "path": "/approvals",
+      "ready": 323.1,
+      "feedback": 1.2,
+      "route": 8.4,
+      "start": 9989.6,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 8.888
+    },
+    {
+      "mode": "repeat",
+      "path": "/reminders",
+      "ready": 321,
+      "feedback": 1,
+      "route": 20.9,
+      "start": 10458.3,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 8.911
+    },
+    {
+      "mode": "repeat",
+      "path": "/dashboard/marketing",
+      "ready": 397.7,
+      "feedback": 1.2,
+      "route": 13.5,
+      "start": 10915.6,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 9.193
+    },
+    {
+      "mode": "repeat",
+      "path": "/dashboard/sales",
+      "ready": 330.8,
+      "feedback": 1.2,
+      "route": 13.6,
+      "start": 11448.6,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 10.067
+    },
+    {
+      "mode": "repeat",
+      "path": "/settings/employees",
+      "ready": 325.5,
+      "feedback": 1.3,
+      "route": 9.5,
+      "start": 11919.8,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 9.237
+    },
+    {
+      "mode": "repeat",
+      "path": "/dashboard",
+      "ready": 323.1,
+      "feedback": 2.1,
+      "route": 23.3,
+      "start": 12388.8,
+      "requests": [
+        "/api/dashboard/overview"
+      ],
+      "auth": 2,
+      "sql": 4,
+      "script": 12.196
+    },
+    {
+      "mode": "repeat",
+      "path": "/clients",
+      "ready": 327.1,
+      "feedback": 1.7,
+      "route": 19.9,
+      "start": 12858.2,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 18.892
+    },
+    {
+      "mode": "repeat",
+      "path": "/invoices",
+      "ready": 331.4,
+      "feedback": 1.4,
+      "route": 13.8,
+      "start": 13330.9,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 16.035
+    },
+    {
+      "mode": "repeat",
+      "path": "/tasks",
+      "ready": 331,
+      "feedback": 1.5,
+      "route": 14.1,
+      "start": 13813.8,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 9.962
+    },
+    {
+      "mode": "repeat",
+      "path": "/expenses",
+      "ready": 395.9,
+      "feedback": 1.9,
+      "route": 12.2,
+      "start": 14281.9,
+      "requests": [
+        "/api/expenses"
+      ],
+      "auth": 2,
+      "sql": 5,
+      "script": 13.972
+    },
+    {
+      "mode": "repeat",
+      "path": "/settings/departments",
+      "ready": 384.3,
+      "feedback": 1.3,
+      "route": 15.3,
+      "start": 14828.6,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 9.284
+    },
+    {
+      "mode": "repeat",
+      "path": "/approvals",
+      "ready": 318.9,
+      "feedback": 1.8,
+      "route": 19.2,
+      "start": 15358.3,
+      "requests": [
+        "/api/approvals"
+      ],
+      "auth": 2,
+      "sql": 5,
+      "script": 8.414
+    },
+    {
+      "mode": "repeat",
+      "path": "/reminders",
+      "ready": 372.8,
+      "feedback": 1.1,
+      "route": 22.2,
+      "start": 15821.7,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 10.04
+    },
+    {
+      "mode": "repeat",
+      "path": "/dashboard/marketing",
+      "ready": 323.6,
+      "feedback": 1.1,
+      "route": 8.7,
+      "start": 16336.4,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 9.186
+    },
+    {
+      "mode": "repeat",
+      "path": "/dashboard/sales",
+      "ready": 323.3,
+      "feedback": 1.2,
+      "route": 22.3,
+      "start": 16804.1,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 11.302
+    },
+    {
+      "mode": "repeat",
+      "path": "/settings/employees",
+      "ready": 336.1,
+      "feedback": 1.6,
+      "route": 19.5,
+      "start": 17273.5,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 8.584
+    },
+    {
+      "mode": "repeat",
+      "path": "/dashboard",
+      "ready": 321.7,
+      "feedback": 1.2,
+      "route": 19.8,
+      "start": 17757.1,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 7.564
+    },
+    {
+      "mode": "repeat",
+      "path": "/clients",
+      "ready": 320.9,
+      "feedback": 2.1,
+      "route": 20.4,
+      "start": 18223.1,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 13.965
+    },
+    {
+      "mode": "repeat",
+      "path": "/invoices",
+      "ready": 400,
+      "feedback": 1.6,
+      "route": 15.8,
+      "start": 18693.4,
+      "requests": [
+        "/api/invoices"
+      ],
+      "auth": 2,
+      "sql": 4,
+      "script": 18.202
+    },
+    {
+      "mode": "repeat",
+      "path": "/tasks",
+      "ready": 318.8,
+      "feedback": 2.7,
+      "route": 16.6,
+      "start": 19241.9,
+      "requests": [
+        "/api/tasks"
+      ],
+      "auth": 2,
+      "sql": 5,
+      "script": 11.856
+    },
+    {
+      "mode": "repeat",
+      "path": "/expenses",
+      "ready": 387.5,
+      "feedback": 1.2,
+      "route": 19.9,
+      "start": 19705,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 11.368
+    },
+    {
+      "mode": "repeat",
+      "path": "/settings/departments",
+      "ready": 324.9,
+      "feedback": 1.8,
+      "route": 9.1,
+      "start": 20232.9,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 9.103
+    },
+    {
+      "mode": "repeat",
+      "path": "/approvals",
+      "ready": 390.3,
+      "feedback": 1.2,
+      "route": 7,
+      "start": 20701,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 8.169
+    },
+    {
+      "mode": "repeat",
+      "path": "/reminders",
+      "ready": 394.2,
+      "feedback": 1.9,
+      "route": 10.8,
+      "start": 21230.2,
+      "requests": [
+        "/api/reminders"
+      ],
+      "auth": 2,
+      "sql": 5,
+      "script": 10.915
+    },
+    {
+      "mode": "repeat",
+      "path": "/dashboard/marketing",
+      "ready": 377.4,
+      "feedback": 1.3,
+      "route": 11,
+      "start": 21763,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 8.751
+    },
+    {
+      "mode": "repeat",
+      "path": "/dashboard/sales",
+      "ready": 412.4,
+      "feedback": 1.1,
+      "route": 12.5,
+      "start": 22278,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 10.409
+    },
+    {
+      "mode": "repeat",
+      "path": "/settings/employees",
+      "ready": 336.6,
+      "feedback": 1.2,
+      "route": 19.5,
+      "start": 22837.4,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 8.75
+    },
+    {
+      "mode": "repeat",
+      "path": "/dashboard",
+      "ready": 333.4,
+      "feedback": 1.6,
+      "route": 16.9,
+      "start": 23323.1,
+      "requests": [
+        "/api/dashboard/overview"
+      ],
+      "auth": 2,
+      "sql": 4,
+      "script": 10.896
+    },
+    {
+      "mode": "repeat",
+      "path": "/clients",
+      "ready": 327.8,
+      "feedback": 2.5,
+      "route": 11.6,
+      "start": 23811.9,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 26.081
+    },
+    {
+      "mode": "repeat",
+      "path": "/invoices",
+      "ready": 335.6,
+      "feedback": 1.6,
+      "route": 19.1,
+      "start": 24287.1,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 18.361
+    },
+    {
+      "mode": "repeat",
+      "path": "/tasks",
+      "ready": 321.8,
+      "feedback": 1,
+      "route": 10.5,
+      "start": 24767.2,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 10.524
+    },
+    {
+      "mode": "repeat",
+      "path": "/expenses",
+      "ready": 407.5,
+      "feedback": 1.8,
+      "route": 7.7,
+      "start": 25231.5,
+      "requests": [
+        "/api/expenses"
+      ],
+      "auth": 2,
+      "sql": 5,
+      "script": 10.68
+    },
+    {
+      "mode": "repeat",
+      "path": "/settings/departments",
+      "ready": 326,
+      "feedback": 1.2,
+      "route": 9.6,
+      "start": 25779.3,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 8.654
+    },
+    {
+      "mode": "repeat",
+      "path": "/approvals",
+      "ready": 373.9,
+      "feedback": 2.1,
+      "route": 22.8,
+      "start": 26249.2,
+      "requests": [
+        "/api/approvals"
+      ],
+      "auth": 2,
+      "sql": 5,
+      "script": 11.888
+    },
+    {
+      "mode": "repeat",
+      "path": "/reminders",
+      "ready": 320.1,
+      "feedback": 1.3,
+      "route": 20.1,
+      "start": 26768.1,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 9.535
+    },
+    {
+      "mode": "repeat",
+      "path": "/dashboard/marketing",
+      "ready": 322.2,
+      "feedback": 4,
+      "route": 19.3,
+      "start": 27236.5,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 8.545
+    },
+    {
+      "mode": "repeat",
+      "path": "/dashboard/sales",
+      "ready": 327.1,
+      "feedback": 1.3,
+      "route": 10.4,
+      "start": 27710.9,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 11.863
+    },
+    {
+      "mode": "repeat",
+      "path": "/settings/employees",
+      "ready": 310.2,
+      "feedback": 1.4,
+      "route": 10.8,
+      "start": 28177.3,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 8.75
+    },
+    {
+      "mode": "repeat",
+      "path": "/dashboard",
+      "ready": 373.9,
+      "feedback": 1.1,
+      "route": 6.6,
+      "start": 28632.1,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 8.175
+    },
+    {
+      "mode": "intent",
+      "path": "/clients",
+      "ready": 337.7,
+      "feedback": 1.8,
+      "route": 21.2,
+      "start": 29633.1,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 23.143
+    },
+    {
+      "mode": "intent",
+      "path": "/invoices",
+      "ready": 336.9,
+      "feedback": 1.3,
+      "route": 19.7,
+      "start": 30600.2,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 15.907
+    },
+    {
+      "mode": "intent",
+      "path": "/tasks",
+      "ready": 337.8,
+      "feedback": 1.1,
+      "route": 20.7,
+      "start": 31548.7,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 8.679
+    },
+    {
+      "mode": "intent",
+      "path": "/expenses",
+      "ready": 320.4,
+      "feedback": 1,
+      "route": 20.2,
+      "start": 32498.8,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 10.669
+    },
+    {
+      "mode": "intent",
+      "path": "/settings/departments",
+      "ready": 328.8,
+      "feedback": 1.3,
+      "route": 12.2,
+      "start": 33423.1,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 10.122
+    },
+    {
+      "mode": "intent",
+      "path": "/approvals",
+      "ready": 323.7,
+      "feedback": 1.6,
+      "route": 14.3,
+      "start": 34361.1,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 9.631
+    },
+    {
+      "mode": "intent",
+      "path": "/reminders",
+      "ready": 321.1,
+      "feedback": 1.5,
+      "route": 21.1,
+      "start": 35296.6,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 8.333
+    },
+    {
+      "mode": "intent",
+      "path": "/dashboard/marketing",
+      "ready": 314.6,
+      "feedback": 1.5,
+      "route": 12.9,
+      "start": 36220.9,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 10.825
+    },
+    {
+      "mode": "intent",
+      "path": "/dashboard/sales",
+      "ready": 324.1,
+      "feedback": 1.2,
+      "route": 13.9,
+      "start": 37143.7,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 9.942
+    },
+    {
+      "mode": "intent",
+      "path": "/settings/employees",
+      "ready": 337.1,
+      "feedback": 1.3,
+      "route": 20.5,
+      "start": 38079.7,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 9.63
+    },
+    {
+      "mode": "intent",
+      "path": "/dashboard",
+      "ready": 321.8,
+      "feedback": 1.1,
+      "route": 21.3,
+      "start": 39027.9,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 9.357
+    },
+    {
+      "mode": "throttle",
+      "path": "/clients",
+      "ready": 359.6,
+      "feedback": 6.6,
+      "route": 88.1,
+      "start": 39506.5,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 102.631
+    },
+    {
+      "mode": "throttle",
+      "path": "/invoices",
+      "ready": 413.7,
+      "feedback": 11.7,
+      "route": 91.1,
+      "start": 40067.4,
+      "requests": [
+        "/api/invoices"
+      ],
+      "auth": 2,
+      "sql": 4,
+      "script": 129.223
+    },
+    {
+      "mode": "throttle",
+      "path": "/tasks",
+      "ready": 378.5,
+      "feedback": 10.3,
+      "route": 106.2,
+      "start": 40687.2,
+      "requests": [
+        "/api/tasks"
+      ],
+      "auth": 2,
+      "sql": 5,
+      "script": 69.569
+    },
+    {
+      "mode": "throttle",
+      "path": "/expenses",
+      "ready": 377.8,
+      "feedback": 11.3,
+      "route": 96.9,
+      "start": 41221.5,
+      "requests": [
+        "/api/expenses"
+      ],
+      "auth": 2,
+      "sql": 5,
+      "script": 71.263
+    },
+    {
+      "mode": "throttle",
+      "path": "/settings/departments",
+      "ready": 363.3,
+      "feedback": 6.7,
+      "route": 50.6,
+      "start": 41770.6,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 49.437
+    },
+    {
+      "mode": "throttle",
+      "path": "/approvals",
+      "ready": 376,
+      "feedback": 12.7,
+      "route": 95.6,
+      "start": 42289.4,
+      "requests": [
+        "/api/approvals"
+      ],
+      "auth": 2,
+      "sql": 5,
+      "script": 63.569
+    },
+    {
+      "mode": "throttle",
+      "path": "/reminders",
+      "ready": 373,
+      "feedback": 11,
+      "route": 50.9,
+      "start": 42820.9,
+      "requests": [
+        "/api/reminders"
+      ],
+      "auth": 2,
+      "sql": 5,
+      "script": 51.553
+    },
+    {
+      "mode": "throttle",
+      "path": "/dashboard/marketing",
+      "ready": 364.2,
+      "feedback": 7.3,
+      "route": 50.6,
+      "start": 43353.3,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 54.008
+    },
+    {
+      "mode": "throttle",
+      "path": "/dashboard/sales",
+      "ready": 364,
+      "feedback": 13.4,
+      "route": 83.6,
+      "start": 43871.7,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 57.479
+    },
+    {
+      "mode": "throttle",
+      "path": "/settings/employees",
+      "ready": 378,
+      "feedback": 7.1,
+      "route": 53.4,
+      "start": 44403.8,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 47.65
+    },
+    {
+      "mode": "throttle",
+      "path": "/dashboard",
+      "ready": 347.2,
+      "feedback": 5.8,
+      "route": 66.8,
+      "start": 44933.3,
+      "requests": [],
+      "auth": 1,
+      "sql": 2,
+      "script": 44.186
+    }
+  ],
+  "documents": {
+    "/dashboard": [
+      {
+        "ready": 1000.1,
+        "ttfb": 291.3,
+        "dcl": 362.8,
+        "fcp": 1008,
+        "js": 1090052,
+        "api": 2
+      },
+      {
+        "ready": 574.8,
+        "ttfb": 157.4,
+        "dcl": 204.2,
+        "fcp": 296,
+        "js": 1090052,
+        "api": 2
+      },
+      {
+        "ready": 522,
+        "ttfb": 142.2,
+        "dcl": 181.9,
+        "fcp": 256,
+        "js": 1090052,
+        "api": 2
+      }
+    ],
+    "/dashboard/finance": [
+      {
+        "ready": 586.4,
+        "ttfb": 156.4,
+        "dcl": 257.3,
+        "fcp": 292,
+        "js": 1485772,
+        "api": 2
+      },
+      {
+        "ready": 581,
+        "ttfb": 158.4,
+        "dcl": 193.4,
+        "fcp": 272,
+        "js": 1485772,
+        "api": 2
+      },
+      {
+        "ready": 501.4,
+        "ttfb": 133.8,
+        "dcl": 165.3,
+        "fcp": 244,
+        "js": 1485772,
+        "api": 2
+      }
+    ],
+    "/clients": [
+      {
+        "ready": 640.4,
+        "ttfb": 179,
+        "dcl": 222.9,
+        "fcp": 332,
+        "js": 1076870,
+        "api": 2
+      },
+      {
+        "ready": 586.3,
+        "ttfb": 141.1,
+        "dcl": 176.7,
+        "fcp": 280,
+        "js": 1076870,
+        "api": 2
+      },
+      {
+        "ready": 590.7,
+        "ttfb": 133.7,
+        "dcl": 178.4,
+        "fcp": 288,
+        "js": 1076870,
+        "api": 2
+      }
+    ],
+    "/invoices": [
+      {
+        "ready": 647.5,
+        "ttfb": 162.8,
+        "dcl": 212.1,
+        "fcp": 332,
+        "js": 1078791,
+        "api": 2
+      },
+      {
+        "ready": 574,
+        "ttfb": 137.7,
+        "dcl": 282.6,
+        "fcp": 312,
+        "js": 1078791,
+        "api": 2
+      },
+      {
+        "ready": 607.9,
+        "ttfb": 140.1,
+        "dcl": 175.7,
+        "fcp": 268,
+        "js": 1078791,
+        "api": 2
+      }
+    ],
+    "/invoices/new": [
+      {
+        "ready": 669.5,
+        "ttfb": 189.9,
+        "dcl": 228.4,
+        "fcp": 316,
+        "js": 1247822,
+        "api": 3
+      },
+      {
+        "ready": 580.8,
+        "ttfb": 147.1,
+        "dcl": 184,
+        "fcp": 288,
+        "js": 1247822,
+        "api": 3
+      },
+      {
+        "ready": 582.9,
+        "ttfb": 139,
+        "dcl": 176.8,
+        "fcp": 264,
+        "js": 1247822,
+        "api": 3
+      }
+    ],
+    "/clients/new": [
+      {
+        "ready": 420.1,
+        "ttfb": 168.4,
+        "dcl": 302.7,
+        "fcp": 336,
+        "js": 1237371,
+        "api": 1
+      },
+      {
+        "ready": 526.7,
+        "ttfb": 148.8,
+        "dcl": 265.6,
+        "fcp": 280,
+        "js": 1237371,
+        "api": 1
+      },
+      {
+        "ready": 264.1,
+        "ttfb": 138.1,
+        "dcl": 173.2,
+        "fcp": 292,
+        "js": 1237371,
+        "api": 0
+      }
+    ],
+    "/settings": [
+      {
+        "ready": 732,
+        "ttfb": 159.1,
+        "dcl": 256.8,
+        "fcp": 280,
+        "js": 1132616,
+        "api": 4
+      },
+      {
+        "ready": 575.6,
+        "ttfb": 148.8,
+        "dcl": 188.3,
+        "fcp": 272,
+        "js": 1132616,
+        "api": 4
+      },
+      {
+        "ready": 566.5,
+        "ttfb": 140,
+        "dcl": 175.2,
+        "fcp": 264,
+        "js": 1132616,
+        "api": 4
+      }
+    ],
+    "/settings/branding": [
+      {
+        "ready": 789.6,
+        "ttfb": 186.8,
+        "dcl": 320.3,
+        "fcp": 356,
+        "js": 1080876,
+        "api": 2
+      },
+      {
+        "ready": 558.3,
+        "ttfb": 135.2,
+        "dcl": 180.9,
+        "fcp": 256,
+        "js": 1080876,
+        "api": 2
+      },
+      {
+        "ready": 627.3,
+        "ttfb": 140.5,
+        "dcl": 242.3,
+        "fcp": 264,
+        "js": 1080876,
+        "api": 2
+      }
+    ],
+    "/settings/exports": [
+      {
+        "ready": 461.5,
+        "ttfb": 189.6,
+        "dcl": 334,
+        "fcp": 388,
+        "js": 1065814,
+        "api": 1
+      },
+      {
+        "ready": 312.3,
+        "ttfb": 137.6,
+        "dcl": 173.3,
+        "fcp": 276,
+        "js": 1065814,
+        "api": 1
+      },
+      {
+        "ready": 504.4,
+        "ttfb": 150.7,
+        "dcl": 253.8,
+        "fcp": 272,
+        "js": 1065814,
+        "api": 1
+      }
+    ],
+    "/settings/gateways": [
+      {
+        "ready": 836.4,
+        "ttfb": 155.5,
+        "dcl": 211.3,
+        "fcp": 348,
+        "js": 1072858,
+        "api": 2
+      },
+      {
+        "ready": 652.2,
+        "ttfb": 141.3,
+        "dcl": 250.7,
+        "fcp": 272,
+        "js": 1072858,
+        "api": 2
+      },
+      {
+        "ready": 606.6,
+        "ttfb": 139,
+        "dcl": 232.3,
+        "fcp": 260,
+        "js": 1072858,
+        "api": 2
+      }
+    ],
+    "/settings/roles": [
+      {
+        "ready": 642.3,
+        "ttfb": 160.1,
+        "dcl": 301.1,
+        "fcp": 328,
+        "js": 1068860,
+        "api": 2
+      },
+      {
+        "ready": 565.2,
+        "ttfb": 141.3,
+        "dcl": 174.5,
+        "fcp": 264,
+        "js": 1068860,
+        "api": 2
+      },
+      {
+        "ready": 488.6,
+        "ttfb": 130.6,
+        "dcl": 162.1,
+        "fcp": 240,
+        "js": 1068860,
+        "api": 2
+      }
+    ],
+    "/select-workspace": [
+      {
+        "ready": 413.4,
+        "ttfb": 114.5,
+        "dcl": 146.6,
+        "fcp": 240,
+        "js": 850788,
+        "api": 1
+      },
+      {
+        "ready": 328.8,
+        "ttfb": 71.6,
+        "dcl": 128.5,
+        "fcp": 136,
+        "js": 850788,
+        "api": 1
+      },
+      {
+        "ready": 315,
+        "ttfb": 66.2,
+        "dcl": 93.5,
+        "fcp": 132,
+        "js": 850788,
+        "api": 1
+      }
+    ],
+    "/login": [
+      {
+        "ready": 430.3,
+        "ttfb": 53.5,
+        "dcl": 339.2,
+        "fcp": 448,
+        "js": 967479,
+        "api": 0
+      },
+      {
+        "ready": 173.6,
+        "ttfb": 8.4,
+        "dcl": 47.5,
+        "fcp": 124,
+        "js": 967479,
+        "api": 0
+      },
+      {
+        "ready": 229.8,
+        "ttfb": 8.5,
+        "dcl": 61.7,
+        "fcp": 164,
+        "js": 967479,
+        "api": 0
+      }
+    ]
+  },
+  "actions": {
+    "search": [
+      848.4929,
+      832.6773,
+      832.7201,
+      330.0192,
+      339.4113,
+      326.6331
+    ],
+    "filter": [
+      156.081,
+      136.4843,
+      140.577,
+      151.2046,
+      148.7865,
+      147.7709
+    ],
+    "invoice": [
+      167.3584,
+      170.2221,
+      168.6571,
+      158.8763,
+      169.183,
+      156.2063
+    ],
+    "expense": [
+      162.2668,
+      154.7807,
+      153.9842,
+      152.7722,
+      153.722,
+      152.7386
+    ],
+    "export": [
+      166.212,
+      168.2252,
+      163.0242,
+      163.5682,
+      162.7529,
+      167.2936
+    ],
+    "switch": [
+      209.8963,
+      210.4606,
+      210.6853,
+      211.7689,
+      198.5992,
+      211.3509
+    ]
+  },
+  "electron": [
+    {
+      "navigation": [
+        475,
+        442,
+        13,
+        24,
+        23,
+        10,
+        20,
+        22,
+        12
+      ],
+      "visibility": [
+        "visible",
+        "visible",
+        "visible",
+        "visible",
+        "visible",
+        "visible",
+        "visible",
+        "visible",
+        "visible",
+        "visible"
+      ],
+      "visible": 320,
+      "load": 1132,
+      "processes": [
+        [
+          "Browser",
+          104188,
+          0.013
+        ],
+        [
+          "GPU",
+          147276,
+          0.0293
+        ],
+        [
+          "Utility",
+          51584,
+          0.0006
+        ],
+        [
+          "Tab",
+          144800,
+          0.0267
+        ]
+      ],
+      "processThroughExit": 6448.6038
+    },
+    {
+      "navigation": [
+        445,
+        426,
+        15,
+        23,
+        20,
+        10,
+        19,
+        21,
+        10
+      ],
+      "visibility": [
+        "visible",
+        "visible",
+        "visible",
+        "visible",
+        "visible",
+        "visible",
+        "visible",
+        "visible",
+        "visible",
+        "visible"
+      ],
+      "visible": 260,
+      "load": 653,
+      "processes": [
+        [
+          "Browser",
+          101572,
+          0.0157
+        ],
+        [
+          "GPU",
+          167208,
+          0.0289
+        ],
+        [
+          "Utility",
+          51464,
+          0.0004
+        ],
+        [
+          "Tab",
+          145192,
+          0.0174
+        ]
+      ],
+      "processThroughExit": 5805.5517
+    }
+  ],
+  "plans": {
+    "beforeinvoiceList": {
+      "plan": {
+        "Plan": {
+          "Node Type": "Sort",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Startup Cost": 3689.06,
+          "Total Cost": 3719.06,
+          "Plan Rows": 12000,
+          "Plan Width": 353,
+          "Actual Startup Time": 42.746,
+          "Actual Total Time": 45.672,
+          "Actual Rows": 12000,
+          "Actual Loops": 1,
+          "Disabled": false,
+          "Sort Key": [
+            "i.created_at DESC"
+          ],
+          "Sort Method": "quicksort",
+          "Sort Space Used": 2369,
+          "Sort Space Type": "Memory",
+          "Shared Hit Blocks": 700,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 1,
+          "Shared Written Blocks": 1,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0,
+          "Plans": [
+            {
+              "Node Type": "Hash Join",
+              "Parent Relationship": "Outer",
+              "Parallel Aware": false,
+              "Async Capable": false,
+              "Join Type": "Left",
+              "Startup Cost": 477,
+              "Total Cost": 905.51,
+              "Plan Rows": 12000,
+              "Plan Width": 353,
+              "Actual Startup Time": 13.401,
+              "Actual Total Time": 31.848,
+              "Actual Rows": 12000,
+              "Actual Loops": 1,
+              "Disabled": false,
+              "Inner Unique": true,
+              "Hash Cond": "(i.client_id = c.id)",
+              "Shared Hit Blocks": 700,
+              "Shared Read Blocks": 0,
+              "Shared Dirtied Blocks": 1,
+              "Shared Written Blocks": 1,
+              "Local Hit Blocks": 0,
+              "Local Read Blocks": 0,
+              "Local Dirtied Blocks": 0,
+              "Local Written Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0,
+              "Plans": [
+                {
+                  "Node Type": "Seq Scan",
+                  "Parent Relationship": "Outer",
+                  "Parallel Aware": false,
+                  "Async Capable": false,
+                  "Relation Name": "invoices",
+                  "Alias": "i",
+                  "Startup Cost": 0,
+                  "Total Cost": 397,
+                  "Plan Rows": 12000,
+                  "Plan Width": 340,
+                  "Actual Startup Time": 0.336,
+                  "Actual Total Time": 6.431,
+                  "Actual Rows": 12000,
+                  "Actual Loops": 1,
+                  "Disabled": false,
+                  "Filter": "(business_id = 'fixture-id'::uuid)",
+                  "Rows Removed by Filter": 0,
+                  "Shared Hit Blocks": 493,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 1,
+                  "Shared Written Blocks": 1,
+                  "Local Hit Blocks": 0,
+                  "Local Read Blocks": 0,
+                  "Local Dirtied Blocks": 0,
+                  "Local Written Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0
+                },
+                {
+                  "Node Type": "Hash",
+                  "Parent Relationship": "Inner",
+                  "Parallel Aware": false,
+                  "Async Capable": false,
+                  "Startup Cost": 327,
+                  "Total Cost": 327,
+                  "Plan Rows": 12000,
+                  "Plan Width": 29,
+                  "Actual Startup Time": 13.019,
+                  "Actual Total Time": 13.023,
+                  "Actual Rows": 12000,
+                  "Actual Loops": 1,
+                  "Disabled": false,
+                  "Hash Buckets": 16384,
+                  "Original Hash Buckets": 16384,
+                  "Hash Batches": 1,
+                  "Original Hash Batches": 1,
+                  "Peak Memory Usage": 686,
+                  "Shared Hit Blocks": 207,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared Written Blocks": 0,
+                  "Local Hit Blocks": 0,
+                  "Local Read Blocks": 0,
+                  "Local Dirtied Blocks": 0,
+                  "Local Written Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0,
+                  "Plans": [
+                    {
+                      "Node Type": "Seq Scan",
+                      "Parent Relationship": "Outer",
+                      "Parallel Aware": false,
+                      "Async Capable": false,
+                      "Relation Name": "clients",
+                      "Alias": "c",
+                      "Startup Cost": 0,
+                      "Total Cost": 327,
+                      "Plan Rows": 12000,
+                      "Plan Width": 29,
+                      "Actual Startup Time": 0.095,
+                      "Actual Total Time": 6.098,
+                      "Actual Rows": 12000,
+                      "Actual Loops": 1,
+                      "Disabled": false,
+                      "Shared Hit Blocks": 207,
+                      "Shared Read Blocks": 0,
+                      "Shared Dirtied Blocks": 0,
+                      "Shared Written Blocks": 0,
+                      "Local Hit Blocks": 0,
+                      "Local Read Blocks": 0,
+                      "Local Dirtied Blocks": 0,
+                      "Local Written Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Planning": {
+          "Shared Hit Blocks": 199,
+          "Shared Read Blocks": 1,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0
+        },
+        "Planning Time": 1.051,
+        "Triggers": [],
+        "Execution Time": 48.505
+      },
+      "samples": [
+        508.7596,
+        509.5308,
+        509.9034,
+        510.2893,
+        511.0183,
+        519.4448,
+        519.7808,
+        527.9648,
+        530.3232
+      ],
+      "size": 8365789
+    },
+    "beforeinvoiceWindow": {
+      "plan": {
+        "Plan": {
+          "Node Type": "Limit",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Startup Cost": 1180.61,
+          "Total Cost": 1180.64,
+          "Plan Rows": 12,
+          "Plan Width": 353,
+          "Actual Startup Time": 39.145,
+          "Actual Total Time": 39.158,
+          "Actual Rows": 12,
+          "Actual Loops": 1,
+          "Disabled": false,
+          "Shared Hit Blocks": 454,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0,
+          "Plans": [
+            {
+              "Node Type": "Sort",
+              "Parent Relationship": "Outer",
+              "Parallel Aware": false,
+              "Async Capable": false,
+              "Startup Cost": 1180.61,
+              "Total Cost": 1210.61,
+              "Plan Rows": 12000,
+              "Plan Width": 353,
+              "Actual Startup Time": 39.143,
+              "Actual Total Time": 39.149,
+              "Actual Rows": 12,
+              "Actual Loops": 1,
+              "Disabled": false,
+              "Sort Key": [
+                "i.created_at DESC",
+                "i.id DESC"
+              ],
+              "Sort Method": "top-N heapsort",
+              "Sort Space Used": 30,
+              "Sort Space Type": "Memory",
+              "Shared Hit Blocks": 454,
+              "Shared Read Blocks": 0,
+              "Shared Dirtied Blocks": 0,
+              "Shared Written Blocks": 0,
+              "Local Hit Blocks": 0,
+              "Local Read Blocks": 0,
+              "Local Dirtied Blocks": 0,
+              "Local Written Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0,
+              "Plans": [
+                {
+                  "Node Type": "Hash Join",
+                  "Parent Relationship": "Outer",
+                  "Parallel Aware": false,
+                  "Async Capable": false,
+                  "Join Type": "Left",
+                  "Startup Cost": 477,
+                  "Total Cost": 905.51,
+                  "Plan Rows": 12000,
+                  "Plan Width": 353,
+                  "Actual Startup Time": 9.265,
+                  "Actual Total Time": 28.546,
+                  "Actual Rows": 12000,
+                  "Actual Loops": 1,
+                  "Disabled": false,
+                  "Inner Unique": true,
+                  "Hash Cond": "(i.client_id = c.id)",
+                  "Shared Hit Blocks": 454,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared Written Blocks": 0,
+                  "Local Hit Blocks": 0,
+                  "Local Read Blocks": 0,
+                  "Local Dirtied Blocks": 0,
+                  "Local Written Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0,
+                  "Plans": [
+                    {
+                      "Node Type": "Seq Scan",
+                      "Parent Relationship": "Outer",
+                      "Parallel Aware": false,
+                      "Async Capable": false,
+                      "Relation Name": "invoices",
+                      "Alias": "i",
+                      "Startup Cost": 0,
+                      "Total Cost": 397,
+                      "Plan Rows": 12000,
+                      "Plan Width": 340,
+                      "Actual Startup Time": 0.022,
+                      "Actual Total Time": 4.74,
+                      "Actual Rows": 12000,
+                      "Actual Loops": 1,
+                      "Disabled": false,
+                      "Filter": "(business_id = 'fixture-id'::uuid)",
+                      "Rows Removed by Filter": 0,
+                      "Shared Hit Blocks": 247,
+                      "Shared Read Blocks": 0,
+                      "Shared Dirtied Blocks": 0,
+                      "Shared Written Blocks": 0,
+                      "Local Hit Blocks": 0,
+                      "Local Read Blocks": 0,
+                      "Local Dirtied Blocks": 0,
+                      "Local Written Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0
+                    },
+                    {
+                      "Node Type": "Hash",
+                      "Parent Relationship": "Inner",
+                      "Parallel Aware": false,
+                      "Async Capable": false,
+                      "Startup Cost": 327,
+                      "Total Cost": 327,
+                      "Plan Rows": 12000,
+                      "Plan Width": 29,
+                      "Actual Startup Time": 9.227,
+                      "Actual Total Time": 9.228,
+                      "Actual Rows": 12000,
+                      "Actual Loops": 1,
+                      "Disabled": false,
+                      "Hash Buckets": 16384,
+                      "Original Hash Buckets": 16384,
+                      "Hash Batches": 1,
+                      "Original Hash Batches": 1,
+                      "Peak Memory Usage": 686,
+                      "Shared Hit Blocks": 207,
+                      "Shared Read Blocks": 0,
+                      "Shared Dirtied Blocks": 0,
+                      "Shared Written Blocks": 0,
+                      "Local Hit Blocks": 0,
+                      "Local Read Blocks": 0,
+                      "Local Dirtied Blocks": 0,
+                      "Local Written Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0,
+                      "Plans": [
+                        {
+                          "Node Type": "Seq Scan",
+                          "Parent Relationship": "Outer",
+                          "Parallel Aware": false,
+                          "Async Capable": false,
+                          "Relation Name": "clients",
+                          "Alias": "c",
+                          "Startup Cost": 0,
+                          "Total Cost": 327,
+                          "Plan Rows": 12000,
+                          "Plan Width": 29,
+                          "Actual Startup Time": 0.006,
+                          "Actual Total Time": 4.132,
+                          "Actual Rows": 12000,
+                          "Actual Loops": 1,
+                          "Disabled": false,
+                          "Shared Hit Blocks": 207,
+                          "Shared Read Blocks": 0,
+                          "Shared Dirtied Blocks": 0,
+                          "Shared Written Blocks": 0,
+                          "Local Hit Blocks": 0,
+                          "Local Read Blocks": 0,
+                          "Local Dirtied Blocks": 0,
+                          "Local Written Blocks": 0,
+                          "Temp Read Blocks": 0,
+                          "Temp Written Blocks": 0
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Planning": {
+          "Shared Hit Blocks": 11,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0
+        },
+        "Planning Time": 0.671,
+        "Triggers": [],
+        "Execution Time": 39.21
+      },
+      "samples": [
+        17.3447,
+        17.6617,
+        17.7386,
+        17.748,
+        17.8476,
+        17.9608,
+        18.1153,
+        18.3431,
+        18.9253
+      ],
+      "size": 8363
+    },
+    "beforeclientList": {
+      "plan": {
+        "Plan": {
+          "Node Type": "Seq Scan",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Relation Name": "clients",
+          "Alias": "clients",
+          "Startup Cost": 0,
+          "Total Cost": 357,
+          "Plan Rows": 12000,
+          "Plan Width": 258,
+          "Actual Startup Time": 0.011,
+          "Actual Total Time": 3.876,
+          "Actual Rows": 12000,
+          "Actual Loops": 1,
+          "Disabled": false,
+          "Filter": "(business_id = 'fixture-id'::uuid)",
+          "Rows Removed by Filter": 0,
+          "Shared Hit Blocks": 207,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0
+        },
+        "Planning": {
+          "Shared Hit Blocks": 39,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0
+        },
+        "Planning Time": 0.199,
+        "Triggers": [],
+        "Execution Time": 6.597
+      },
+      "samples": [
+        269.9052,
+        270.1012,
+        270.4216,
+        270.5962,
+        271.6105,
+        272.0605,
+        272.351,
+        275.1361,
+        286.1063
+      ],
+      "size": 4381789
+    },
+    "beforeclientWindow": {
+      "plan": {
+        "Plan": {
+          "Node Type": "Limit",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Startup Cost": 632.1,
+          "Total Cost": 632.13,
+          "Plan Rows": 12,
+          "Plan Width": 258,
+          "Actual Startup Time": 8.657,
+          "Actual Total Time": 8.668,
+          "Actual Rows": 12,
+          "Actual Loops": 1,
+          "Disabled": false,
+          "Shared Hit Blocks": 207,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0,
+          "Plans": [
+            {
+              "Node Type": "Sort",
+              "Parent Relationship": "Outer",
+              "Parallel Aware": false,
+              "Async Capable": false,
+              "Startup Cost": 632.1,
+              "Total Cost": 662.1,
+              "Plan Rows": 12000,
+              "Plan Width": 258,
+              "Actual Startup Time": 8.655,
+              "Actual Total Time": 8.659,
+              "Actual Rows": 12,
+              "Actual Loops": 1,
+              "Disabled": false,
+              "Sort Key": [
+                "name",
+                "id"
+              ],
+              "Sort Method": "top-N heapsort",
+              "Sort Space Used": 27,
+              "Sort Space Type": "Memory",
+              "Shared Hit Blocks": 207,
+              "Shared Read Blocks": 0,
+              "Shared Dirtied Blocks": 0,
+              "Shared Written Blocks": 0,
+              "Local Hit Blocks": 0,
+              "Local Read Blocks": 0,
+              "Local Dirtied Blocks": 0,
+              "Local Written Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0,
+              "Plans": [
+                {
+                  "Node Type": "Seq Scan",
+                  "Parent Relationship": "Outer",
+                  "Parallel Aware": false,
+                  "Async Capable": false,
+                  "Relation Name": "clients",
+                  "Alias": "clients",
+                  "Startup Cost": 0,
+                  "Total Cost": 357,
+                  "Plan Rows": 12000,
+                  "Plan Width": 258,
+                  "Actual Startup Time": 0.014,
+                  "Actual Total Time": 4.149,
+                  "Actual Rows": 12000,
+                  "Actual Loops": 1,
+                  "Disabled": false,
+                  "Filter": "(business_id = 'fixture-id'::uuid)",
+                  "Rows Removed by Filter": 0,
+                  "Shared Hit Blocks": 207,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared Written Blocks": 0,
+                  "Local Hit Blocks": 0,
+                  "Local Read Blocks": 0,
+                  "Local Dirtied Blocks": 0,
+                  "Local Written Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0
+                }
+              ]
+            }
+          ]
+        },
+        "Planning": {
+          "Shared Hit Blocks": 0,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0
+        },
+        "Planning Time": 0.154,
+        "Triggers": [],
+        "Execution Time": 8.701
+      },
+      "samples": [
+        3.314,
+        3.4388,
+        3.4569,
+        3.4815,
+        3.4888,
+        3.521,
+        3.5337,
+        3.6738,
+        3.6779
+      ],
+      "size": 4385
+    },
+    "beforedashboardInvoices": {
+      "plan": {
+        "Plan": {
+          "Node Type": "Sort",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Startup Cost": 1718.56,
+          "Total Cost": 1748.56,
+          "Plan Rows": 12000,
+          "Plan Width": 115,
+          "Actual Startup Time": 31.062,
+          "Actual Total Time": 36.509,
+          "Actual Rows": 12000,
+          "Actual Loops": 1,
+          "Disabled": false,
+          "Sort Key": [
+            "i.created_at DESC"
+          ],
+          "Sort Method": "quicksort",
+          "Sort Space Used": 1697,
+          "Sort Space Type": "Memory",
+          "Shared Hit Blocks": 454,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0,
+          "Plans": [
+            {
+              "Node Type": "Hash Join",
+              "Parent Relationship": "Outer",
+              "Parallel Aware": false,
+              "Async Capable": false,
+              "Join Type": "Left",
+              "Startup Cost": 477,
+              "Total Cost": 905.51,
+              "Plan Rows": 12000,
+              "Plan Width": 115,
+              "Actual Startup Time": 9.499,
+              "Actual Total Time": 23.938,
+              "Actual Rows": 12000,
+              "Actual Loops": 1,
+              "Disabled": false,
+              "Inner Unique": true,
+              "Hash Cond": "(i.client_id = c.id)",
+              "Shared Hit Blocks": 454,
+              "Shared Read Blocks": 0,
+              "Shared Dirtied Blocks": 0,
+              "Shared Written Blocks": 0,
+              "Local Hit Blocks": 0,
+              "Local Read Blocks": 0,
+              "Local Dirtied Blocks": 0,
+              "Local Written Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0,
+              "Plans": [
+                {
+                  "Node Type": "Seq Scan",
+                  "Parent Relationship": "Outer",
+                  "Parallel Aware": false,
+                  "Async Capable": false,
+                  "Relation Name": "invoices",
+                  "Alias": "i",
+                  "Startup Cost": 0,
+                  "Total Cost": 397,
+                  "Plan Rows": 12000,
+                  "Plan Width": 70,
+                  "Actual Startup Time": 0.029,
+                  "Actual Total Time": 4.324,
+                  "Actual Rows": 12000,
+                  "Actual Loops": 1,
+                  "Disabled": false,
+                  "Filter": "(business_id = 'fixture-id'::uuid)",
+                  "Rows Removed by Filter": 0,
+                  "Shared Hit Blocks": 247,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared Written Blocks": 0,
+                  "Local Hit Blocks": 0,
+                  "Local Read Blocks": 0,
+                  "Local Dirtied Blocks": 0,
+                  "Local Written Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0
+                },
+                {
+                  "Node Type": "Hash",
+                  "Parent Relationship": "Inner",
+                  "Parallel Aware": false,
+                  "Async Capable": false,
+                  "Startup Cost": 327,
+                  "Total Cost": 327,
+                  "Plan Rows": 12000,
+                  "Plan Width": 61,
+                  "Actual Startup Time": 9.455,
+                  "Actual Total Time": 9.459,
+                  "Actual Rows": 12000,
+                  "Actual Loops": 1,
+                  "Disabled": false,
+                  "Hash Buckets": 16384,
+                  "Original Hash Buckets": 16384,
+                  "Hash Batches": 1,
+                  "Original Hash Batches": 1,
+                  "Peak Memory Usage": 686,
+                  "Shared Hit Blocks": 207,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared Written Blocks": 0,
+                  "Local Hit Blocks": 0,
+                  "Local Read Blocks": 0,
+                  "Local Dirtied Blocks": 0,
+                  "Local Written Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0,
+                  "Plans": [
+                    {
+                      "Node Type": "Seq Scan",
+                      "Parent Relationship": "Outer",
+                      "Parallel Aware": false,
+                      "Async Capable": false,
+                      "Relation Name": "clients",
+                      "Alias": "c",
+                      "Startup Cost": 0,
+                      "Total Cost": 327,
+                      "Plan Rows": 12000,
+                      "Plan Width": 61,
+                      "Actual Startup Time": 0.006,
+                      "Actual Total Time": 4.255,
+                      "Actual Rows": 12000,
+                      "Actual Loops": 1,
+                      "Disabled": false,
+                      "Shared Hit Blocks": 207,
+                      "Shared Read Blocks": 0,
+                      "Shared Dirtied Blocks": 0,
+                      "Shared Written Blocks": 0,
+                      "Local Hit Blocks": 0,
+                      "Local Read Blocks": 0,
+                      "Local Dirtied Blocks": 0,
+                      "Local Written Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Planning": {
+          "Shared Hit Blocks": 6,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0
+        },
+        "Planning Time": 0.342,
+        "Triggers": [],
+        "Execution Time": 40.84
+      },
+      "samples": [
+        234.5905,
+        234.9516,
+        235.5097,
+        236.1714,
+        236.5836,
+        237.0122,
+        238.4132,
+        242.6685,
+        252.9548
+      ],
+      "size": 3468895
+    },
+    "rls": {
+      "plan": {
+        "Plan": {
+          "Node Type": "Limit",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Startup Cost": 679.94,
+          "Total Cost": 679.97,
+          "Plan Rows": 12,
+          "Plan Width": 24,
+          "Actual Startup Time": 13.99,
+          "Actual Total Time": 14.003,
+          "Actual Rows": 12,
+          "Actual Loops": 1,
+          "Disabled": false,
+          "Shared Hit Blocks": 248,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0,
+          "Plans": [
+            {
+              "Node Type": "Sort",
+              "Parent Relationship": "Outer",
+              "Parallel Aware": false,
+              "Async Capable": false,
+              "Startup Cost": 679.94,
+              "Total Cost": 702.44,
+              "Plan Rows": 9000,
+              "Plan Width": 24,
+              "Actual Startup Time": 13.988,
+              "Actual Total Time": 13.993,
+              "Actual Rows": 12,
+              "Actual Loops": 1,
+              "Disabled": false,
+              "Sort Key": [
+                "invoices.created_at DESC",
+                "invoices.id DESC"
+              ],
+              "Sort Method": "top-N heapsort",
+              "Sort Space Used": 26,
+              "Sort Space Type": "Memory",
+              "Shared Hit Blocks": 248,
+              "Shared Read Blocks": 0,
+              "Shared Dirtied Blocks": 0,
+              "Shared Written Blocks": 0,
+              "Local Hit Blocks": 0,
+              "Local Read Blocks": 0,
+              "Local Dirtied Blocks": 0,
+              "Local Written Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0,
+              "Plans": [
+                {
+                  "Node Type": "Seq Scan",
+                  "Parent Relationship": "Outer",
+                  "Parallel Aware": false,
+                  "Async Capable": false,
+                  "Relation Name": "invoices",
+                  "Alias": "invoices",
+                  "Startup Cost": 16.62,
+                  "Total Cost": 473.62,
+                  "Plan Rows": 9000,
+                  "Plan Width": 24,
+                  "Actual Startup Time": 0.085,
+                  "Actual Total Time": 8.704,
+                  "Actual Rows": 12000,
+                  "Actual Loops": 1,
+                  "Disabled": false,
+                  "Filter": "((business_id = 'fixture-id'::uuid) AND ((ANY (business_id = (hashed SubPlan any_1).col1)) OR (ANY (business_id = (hashed SubPlan any_3).col1))))",
+                  "Rows Removed by Filter": 0,
+                  "Shared Hit Blocks": 248,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared Written Blocks": 0,
+                  "Local Hit Blocks": 0,
+                  "Local Read Blocks": 0,
+                  "Local Dirtied Blocks": 0,
+                  "Local Written Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0,
+                  "Plans": [
+                    {
+                      "Node Type": "Seq Scan",
+                      "Parent Relationship": "SubPlan",
+                      "Subplan Name": "SubPlan any_1",
+                      "Parallel Aware": false,
+                      "Async Capable": false,
+                      "Relation Name": "businesses",
+                      "Alias": "businesses",
+                      "Startup Cost": 7.77,
+                      "Total Cost": 8.84,
+                      "Plan Rows": 2,
+                      "Plan Width": 16,
+                      "Actual Startup Time": 0.008,
+                      "Actual Total Time": 0.012,
+                      "Actual Rows": 2,
+                      "Actual Loops": 1,
+                      "Disabled": false,
+                      "Filter": "((user_id = (current_setting('app.uid'::text, true))::uuid) AND ((user_id = (current_setting('app.uid'::text, true))::uuid) OR (ANY (id = (hashed SubPlan any_2).col1))))",
+                      "Rows Removed by Filter": 0,
+                      "Shared Hit Blocks": 1,
+                      "Shared Read Blocks": 0,
+                      "Shared Dirtied Blocks": 0,
+                      "Shared Written Blocks": 0,
+                      "Local Hit Blocks": 0,
+                      "Local Read Blocks": 0,
+                      "Local Dirtied Blocks": 0,
+                      "Local Written Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0,
+                      "Plans": [
+                        {
+                          "Node Type": "ProjectSet",
+                          "Parent Relationship": "SubPlan",
+                          "Subplan Name": "SubPlan any_2",
+                          "Parallel Aware": false,
+                          "Async Capable": false,
+                          "Startup Cost": 0,
+                          "Total Cost": 5.27,
+                          "Plan Rows": 1000,
+                          "Plan Width": 16,
+                          "Actual Startup Time": 0,
+                          "Actual Total Time": 0,
+                          "Actual Rows": 0,
+                          "Actual Loops": 0,
+                          "Disabled": false,
+                          "Shared Hit Blocks": 0,
+                          "Shared Read Blocks": 0,
+                          "Shared Dirtied Blocks": 0,
+                          "Shared Written Blocks": 0,
+                          "Local Hit Blocks": 0,
+                          "Local Read Blocks": 0,
+                          "Local Dirtied Blocks": 0,
+                          "Local Written Blocks": 0,
+                          "Temp Read Blocks": 0,
+                          "Temp Written Blocks": 0,
+                          "Plans": [
+                            {
+                              "Node Type": "Result",
+                              "Parent Relationship": "Outer",
+                              "Parallel Aware": false,
+                              "Async Capable": false,
+                              "Startup Cost": 0,
+                              "Total Cost": 0.01,
+                              "Plan Rows": 1,
+                              "Plan Width": 0,
+                              "Actual Startup Time": 0,
+                              "Actual Total Time": 0,
+                              "Actual Rows": 0,
+                              "Actual Loops": 0,
+                              "Disabled": false,
+                              "Shared Hit Blocks": 0,
+                              "Shared Read Blocks": 0,
+                              "Shared Dirtied Blocks": 0,
+                              "Shared Written Blocks": 0,
+                              "Local Hit Blocks": 0,
+                              "Local Read Blocks": 0,
+                              "Local Dirtied Blocks": 0,
+                              "Local Written Blocks": 0,
+                              "Temp Read Blocks": 0,
+                              "Temp Written Blocks": 0
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "Node Type": "ProjectSet",
+                      "Parent Relationship": "SubPlan",
+                      "Subplan Name": "SubPlan any_3",
+                      "Parallel Aware": false,
+                      "Async Capable": false,
+                      "Startup Cost": 0,
+                      "Total Cost": 5.27,
+                      "Plan Rows": 1000,
+                      "Plan Width": 16,
+                      "Actual Startup Time": 0,
+                      "Actual Total Time": 0,
+                      "Actual Rows": 0,
+                      "Actual Loops": 0,
+                      "Disabled": false,
+                      "Shared Hit Blocks": 0,
+                      "Shared Read Blocks": 0,
+                      "Shared Dirtied Blocks": 0,
+                      "Shared Written Blocks": 0,
+                      "Local Hit Blocks": 0,
+                      "Local Read Blocks": 0,
+                      "Local Dirtied Blocks": 0,
+                      "Local Written Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0,
+                      "Plans": [
+                        {
+                          "Node Type": "Result",
+                          "Parent Relationship": "Outer",
+                          "Parallel Aware": false,
+                          "Async Capable": false,
+                          "Startup Cost": 0,
+                          "Total Cost": 0.01,
+                          "Plan Rows": 1,
+                          "Plan Width": 0,
+                          "Actual Startup Time": 0,
+                          "Actual Total Time": 0,
+                          "Actual Rows": 0,
+                          "Actual Loops": 0,
+                          "Disabled": false,
+                          "Shared Hit Blocks": 0,
+                          "Shared Read Blocks": 0,
+                          "Shared Dirtied Blocks": 0,
+                          "Shared Written Blocks": 0,
+                          "Local Hit Blocks": 0,
+                          "Local Read Blocks": 0,
+                          "Local Dirtied Blocks": 0,
+                          "Local Written Blocks": 0,
+                          "Temp Read Blocks": 0,
+                          "Temp Written Blocks": 0
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Planning": {
+          "Shared Hit Blocks": 50,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0
+        },
+        "Planning Time": 1.039,
+        "Triggers": [],
+        "Execution Time": 14.107
+      },
+      "samples": [
+        7.3376,
+        7.3398,
+        7.3891,
+        7.4375,
+        7.4399,
+        7.4482,
+        7.5478,
+        7.5806,
+        7.8343
+      ],
+      "size": 553
+    },
+    "afterinvoiceWindow": {
+      "plan": {
+        "Plan": {
+          "Node Type": "Limit",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Startup Cost": 0.57,
+          "Total Cost": 6.43,
+          "Plan Rows": 12,
+          "Plan Width": 353,
+          "Actual Startup Time": 0.103,
+          "Actual Total Time": 0.176,
+          "Actual Rows": 12,
+          "Actual Loops": 1,
+          "Disabled": false,
+          "Shared Hit Blocks": 48,
+          "Shared Read Blocks": 2,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0,
+          "Plans": [
+            {
+              "Node Type": "Nested Loop",
+              "Parent Relationship": "Outer",
+              "Parallel Aware": false,
+              "Async Capable": false,
+              "Join Type": "Left",
+              "Startup Cost": 0.57,
+              "Total Cost": 5857.05,
+              "Plan Rows": 12000,
+              "Plan Width": 353,
+              "Actual Startup Time": 0.101,
+              "Actual Total Time": 0.167,
+              "Actual Rows": 12,
+              "Actual Loops": 1,
+              "Disabled": false,
+              "Inner Unique": true,
+              "Shared Hit Blocks": 48,
+              "Shared Read Blocks": 2,
+              "Shared Dirtied Blocks": 0,
+              "Shared Written Blocks": 0,
+              "Local Hit Blocks": 0,
+              "Local Read Blocks": 0,
+              "Local Dirtied Blocks": 0,
+              "Local Written Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0,
+              "Plans": [
+                {
+                  "Node Type": "Index Scan",
+                  "Parent Relationship": "Outer",
+                  "Parallel Aware": false,
+                  "Async Capable": false,
+                  "Scan Direction": "Forward",
+                  "Index Name": "cb_invoice_recent",
+                  "Relation Name": "invoices",
+                  "Alias": "i",
+                  "Startup Cost": 0.29,
+                  "Total Cost": 1131.16,
+                  "Plan Rows": 12000,
+                  "Plan Width": 340,
+                  "Actual Startup Time": 0.089,
+                  "Actual Total Time": 0.103,
+                  "Actual Rows": 12,
+                  "Actual Loops": 1,
+                  "Disabled": false,
+                  "Index Cond": "(business_id = 'fixture-id'::uuid)",
+                  "Rows Removed by Index Recheck": 0,
+                  "Index Searches": 1,
+                  "Shared Hit Blocks": 12,
+                  "Shared Read Blocks": 2,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared Written Blocks": 0,
+                  "Local Hit Blocks": 0,
+                  "Local Read Blocks": 0,
+                  "Local Dirtied Blocks": 0,
+                  "Local Written Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0
+                },
+                {
+                  "Node Type": "Index Scan",
+                  "Parent Relationship": "Inner",
+                  "Parallel Aware": false,
+                  "Async Capable": false,
+                  "Scan Direction": "Forward",
+                  "Index Name": "clients_pkey",
+                  "Relation Name": "clients",
+                  "Alias": "c",
+                  "Startup Cost": 0.29,
+                  "Total Cost": 0.39,
+                  "Plan Rows": 1,
+                  "Plan Width": 29,
+                  "Actual Startup Time": 0.003,
+                  "Actual Total Time": 0.003,
+                  "Actual Rows": 1,
+                  "Actual Loops": 12,
+                  "Disabled": false,
+                  "Index Cond": "(id = i.client_id)",
+                  "Rows Removed by Index Recheck": 0,
+                  "Index Searches": 12,
+                  "Shared Hit Blocks": 36,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared Written Blocks": 0,
+                  "Local Hit Blocks": 0,
+                  "Local Read Blocks": 0,
+                  "Local Dirtied Blocks": 0,
+                  "Local Written Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0
+                }
+              ]
+            }
+          ]
+        },
+        "Planning": {
+          "Shared Hit Blocks": 156,
+          "Shared Read Blocks": 2,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0
+        },
+        "Planning Time": 0.682,
+        "Triggers": [],
+        "Execution Time": 0.296
+      },
+      "samples": [
+        1.4423,
+        1.5783,
+        1.5963,
+        1.6069,
+        1.6687,
+        1.6761,
+        1.6892,
+        1.758,
+        1.792
+      ],
+      "size": 8363
+    },
+    "afterclientWindow": {
+      "plan": {
+        "Plan": {
+          "Node Type": "Limit",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Startup Cost": 0.29,
+          "Total Cost": 1.38,
+          "Plan Rows": 12,
+          "Plan Width": 258,
+          "Actual Startup Time": 0.04,
+          "Actual Total Time": 0.056,
+          "Actual Rows": 12,
+          "Actual Loops": 1,
+          "Disabled": false,
+          "Shared Hit Blocks": 4,
+          "Shared Read Blocks": 2,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0,
+          "Plans": [
+            {
+              "Node Type": "Index Scan",
+              "Parent Relationship": "Outer",
+              "Parallel Aware": false,
+              "Async Capable": false,
+              "Scan Direction": "Forward",
+              "Index Name": "cb_client_directory",
+              "Relation Name": "clients",
+              "Alias": "clients",
+              "Startup Cost": 0.29,
+              "Total Cost": 1090.66,
+              "Plan Rows": 12000,
+              "Plan Width": 258,
+              "Actual Startup Time": 0.038,
+              "Actual Total Time": 0.047,
+              "Actual Rows": 12,
+              "Actual Loops": 1,
+              "Disabled": false,
+              "Index Cond": "(business_id = 'fixture-id'::uuid)",
+              "Rows Removed by Index Recheck": 0,
+              "Index Searches": 1,
+              "Shared Hit Blocks": 4,
+              "Shared Read Blocks": 2,
+              "Shared Dirtied Blocks": 0,
+              "Shared Written Blocks": 0,
+              "Local Hit Blocks": 0,
+              "Local Read Blocks": 0,
+              "Local Dirtied Blocks": 0,
+              "Local Written Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0
+            }
+          ]
+        },
+        "Planning": {
+          "Shared Hit Blocks": 58,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0
+        },
+        "Planning Time": 0.263,
+        "Triggers": [],
+        "Execution Time": 0.079
+      },
+      "samples": [
+        0.9377,
+        0.942,
+        0.956,
+        0.9613,
+        0.9767,
+        0.9864,
+        1.0184,
+        1.0269,
+        1.0354
+      ],
+      "size": 4385
+    },
+    "afterdashboard": {
+      "plan": {
+        "Plan": {
+          "Node Type": "Result",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Startup Cost": 0,
+          "Total Cost": 0.26,
+          "Plan Rows": 1,
+          "Plan Width": 32,
+          "Actual Startup Time": 34.755,
+          "Actual Total Time": 34.757,
+          "Actual Rows": 1,
+          "Actual Loops": 1,
+          "Disabled": false,
+          "Shared Hit Blocks": 900,
+          "Shared Read Blocks": 15,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0
+        },
+        "Planning": {
+          "Shared Hit Blocks": 0,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0
+        },
+        "Planning Time": 0.03,
+        "Triggers": [],
+        "Execution Time": 34.79
+      },
+      "samples": [
+        25.7853,
+        25.8893,
+        26.1013,
+        26.9539,
+        27.0653,
+        27.2262,
+        27.2951,
+        27.3387,
+        28.6012
+      ],
+      "size": 2792
+    },
+    "afterinvoice": {
+      "plan": {
+        "Plan": {
+          "Node Type": "Result",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Startup Cost": 0,
+          "Total Cost": 0.26,
+          "Plan Rows": 1,
+          "Plan Width": 32,
+          "Actual Startup Time": 10.021,
+          "Actual Total Time": 10.023,
+          "Actual Rows": 1,
+          "Actual Loops": 1,
+          "Disabled": false,
+          "Shared Hit Blocks": 314,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0
+        },
+        "Planning": {
+          "Shared Hit Blocks": 0,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0
+        },
+        "Planning Time": 0.039,
+        "Triggers": [],
+        "Execution Time": 10.042
+      },
+      "samples": [
+        9.284,
+        9.3205,
+        9.3261,
+        9.3432,
+        9.3986,
+        9.507,
+        9.5521,
+        9.6483,
+        10.6642
+      ],
+      "size": 4989
+    },
+    "afterclient": {
+      "plan": {
+        "Plan": {
+          "Node Type": "Result",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Startup Cost": 0,
+          "Total Cost": 0.26,
+          "Plan Rows": 1,
+          "Plan Width": 32,
+          "Actual Startup Time": 7.171,
+          "Actual Total Time": 7.174,
+          "Actual Rows": 1,
+          "Actual Loops": 1,
+          "Disabled": false,
+          "Shared Hit Blocks": 221,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0
+        },
+        "Planning": {
+          "Shared Hit Blocks": 0,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0
+        },
+        "Planning Time": 0.038,
+        "Triggers": [],
+        "Execution Time": 7.192
+      },
+      "samples": [
+        6.6243,
+        6.7112,
+        6.7775,
+        6.8366,
+        6.8629,
+        6.8875,
+        7.1826,
+        7.3683,
+        10.521
+      ],
+      "size": 4900
+    }
+  },
+  "earlierElectronFrameRun": [
+    {
+      "navigation": [
+        469,
+        446,
+        21,
+        25,
+        26,
+        21,
+        23,
+        23,
+        17
+      ],
+      "visible": 1042,
+      "load": 2191,
+      "processes": [
+        [
+          "Browser",
+          100684,
+          0.0143
+        ],
+        [
+          "GPU",
+          140412,
+          0.0241
+        ],
+        [
+          "Utility",
+          51604,
+          0.0002
+        ],
+        [
+          "Tab",
+          137472,
+          0.0134
+        ]
+      ],
+      "processThroughExit": 7951.5212
+    },
+    {
+      "navigation": [
+        167,
+        150,
+        16,
+        29,
+        28,
+        14,
+        29,
+        28,
+        13
+      ],
+      "visible": 289,
+      "load": 707,
+      "processes": [
+        [
+          "Browser",
+          100384,
+          0.0113
+        ],
+        [
+          "GPU",
+          168220,
+          0.0328
+        ],
+        [
+          "Utility",
+          51456,
+          0
+        ],
+        [
+          "Tab",
+          142040,
+          0.0094
+        ]
+      ],
+      "processThroughExit": 5353.2965
+    }
+  ],
+  "electronTimerRun": [
+    {
+      "navigation": [
+        807,
+        779,
+        810,
+        821,
+        763,
+        768,
+        799,
+        787,
+        781
+      ],
+      "visible": 325,
+      "load": 1249,
+      "processes": [
+        [
+          "Browser",
+          99240,
+          0.0163
+        ],
+        [
+          "GPU",
+          80464,
+          0
+        ],
+        [
+          "Utility",
+          51664,
+          0.0005
+        ],
+        [
+          "Tab",
+          115236,
+          0.0015
+        ]
+      ],
+      "processThroughExit": 12788.7288
+    },
+    {
+      "navigation": [
+        798,
+        794,
+        810,
+        802,
+        784,
+        780,
+        804,
+        785,
+        783
+      ],
+      "visible": 343,
+      "load": 777,
+      "processes": [
+        [
+          "Browser",
+          99184,
+          0.0372
+        ],
+        [
+          "GPU",
+          76204,
+          0
+        ],
+        [
+          "Utility",
+          51676,
+          0.0005
+        ],
+        [
+          "Tab",
+          115760,
+          0
+        ]
+      ],
+      "processThroughExit": 12942.8046
+    }
+  ],
+  "smoke": {
+    "pages": [
+      {
+        "mode": "first",
+        "path": "/clients",
+        "ready": 469.4,
+        "feedback": 6.4,
+        "route": 174.7,
+        "start": 1459.2,
+        "requests": [
+          "/api/clients"
+        ],
+        "auth": 2,
+        "sql": 4,
+        "script": 51.093
+      },
+      {
+        "mode": "first",
+        "path": "/invoices",
+        "ready": 428.4,
+        "feedback": 2.9,
+        "route": 115.1,
+        "start": 2071.2,
+        "requests": [
+          "/api/invoices"
+        ],
+        "auth": 2,
+        "sql": 4,
+        "script": 41.683
+      },
+      {
+        "mode": "first",
+        "path": "/tasks",
+        "ready": 423,
+        "feedback": 2,
+        "route": 108.2,
+        "start": 2647.1,
+        "requests": [
+          "/api/tasks"
+        ],
+        "auth": 2,
+        "sql": 5,
+        "script": 19.024
+      },
+      {
+        "mode": "first",
+        "path": "/expenses",
+        "ready": 421.9,
+        "feedback": 2.2,
+        "route": 107.3,
+        "start": 3209.5,
+        "requests": [
+          "/api/expenses"
+        ],
+        "auth": 2,
+        "sql": 5,
+        "script": 18.472
+      },
+      {
+        "mode": "first",
+        "path": "/settings/departments",
+        "ready": 410.3,
+        "feedback": 2.3,
+        "route": 96.1,
+        "start": 3787.4,
+        "requests": [
+          "/api/departments"
+        ],
+        "auth": 2,
+        "sql": 4,
+        "script": 15.249
+      },
+      {
+        "mode": "first",
+        "path": "/approvals",
+        "ready": 397.6,
+        "feedback": 2.1,
+        "route": 100.9,
+        "start": 4349.6,
+        "requests": [
+          "/api/approvals"
+        ],
+        "auth": 2,
+        "sql": 5,
+        "script": 12.434
+      },
+      {
+        "mode": "first",
+        "path": "/reminders",
+        "ready": 418.7,
+        "feedback": 2.3,
+        "route": 101.1,
+        "start": 4895.8,
+        "requests": [
+          "/api/reminders"
+        ],
+        "auth": 2,
+        "sql": 5,
+        "script": 11.394
+      },
+      {
+        "mode": "first",
+        "path": "/dashboard/marketing",
+        "ready": 418.6,
+        "feedback": 2.6,
+        "route": 120.3,
+        "start": 5461.6,
+        "requests": [
+          "/api/marketing/campaigns",
+          "/api/marketing/coupons"
+        ],
+        "auth": 3,
+        "sql": 6,
+        "script": 13.871
+      },
+      {
+        "mode": "first",
+        "path": "/dashboard/sales",
+        "ready": 406.5,
+        "feedback": 2.4,
+        "route": 95.5,
+        "start": 6023.3,
+        "requests": [
+          "/api/sales/leads",
+          "/api/employees"
+        ],
+        "auth": 3,
+        "sql": 9,
+        "script": 15.742
+      },
+      {
+        "mode": "first",
+        "path": "/settings/employees",
+        "ready": 399,
+        "feedback": 1.4,
+        "route": 99.1,
+        "start": 6580.4,
+        "requests": [],
+        "auth": 1,
+        "sql": 2,
+        "script": 13.614
+      },
+      {
+        "mode": "first",
+        "path": "/dashboard",
+        "ready": 11.6,
+        "feedback": 0.8,
+        "route": 11.6,
+        "start": 7120.3,
+        "requests": [],
+        "auth": 0,
+        "sql": 0,
+        "script": 6.525
+      }
+    ],
+    "api": {
+      "dashboard/overview": [
+        {
+          "dbMs": 6.3967,
+          "authMs": 27.4916,
+          "ms": 121.3198,
+          "bytes": 2831,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=30.0, access;dur=31.2, db;dur=36.1, json;dur=0.2, total;dur=97.5"
+        },
+        {
+          "dbMs": 6.8893,
+          "authMs": 23.4006,
+          "ms": 102.0978,
+          "bytes": 2831,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=25.5, access;dur=33.0, db;dur=34.2, json;dur=0.2, total;dur=92.8"
+        },
+        {
+          "dbMs": 7.3641,
+          "authMs": 29.1711,
+          "ms": 107.5612,
+          "bytes": 2831,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=31.7, access;dur=32.3, db;dur=34.9, json;dur=0.1, total;dur=99.0"
+        },
+        {
+          "dbMs": 6.4872,
+          "authMs": 31.3839,
+          "ms": 110.1093,
+          "bytes": 2831,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=33.8, access;dur=32.0, db;dur=34.1, json;dur=0.1, total;dur=100.0"
+        },
+        {
+          "dbMs": 9.3481,
+          "authMs": 28.4962,
+          "ms": 110.6003,
+          "bytes": 2831,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=31.2, access;dur=32.9, db;dur=37.4, json;dur=0.2, total;dur=101.7"
+        },
+        {
+          "dbMs": 5.7492,
+          "authMs": 27.4962,
+          "ms": 105.8139,
+          "bytes": 2831,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=30.6, access;dur=31.9, db;dur=34.6, json;dur=0.2, total;dur=97.3"
+        }
+      ],
+      "clients?limit=12": [
+        {
+          "dbMs": 3.9458,
+          "authMs": 29.5679,
+          "ms": 108.0423,
+          "bytes": 4839,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=32.0, access;dur=33.0, db;dur=33.6, json;dur=0.2, total;dur=98.8"
+        },
+        {
+          "dbMs": 4.442,
+          "authMs": 32.1283,
+          "ms": 109.7045,
+          "bytes": 4839,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=35.1, access;dur=31.7, db;dur=33.8, json;dur=0.2, total;dur=100.9"
+        },
+        {
+          "dbMs": 4.8548,
+          "authMs": 29.4369,
+          "ms": 110.6077,
+          "bytes": 4839,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=32.5, access;dur=33.1, db;dur=31.8, json;dur=0.2, total;dur=97.6"
+        },
+        {
+          "dbMs": 3.9973,
+          "authMs": 30.8985,
+          "ms": 106.3873,
+          "bytes": 4839,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=33.3, access;dur=32.6, db;dur=31.9, json;dur=0.4, total;dur=98.1"
+        },
+        {
+          "dbMs": 5.5856,
+          "authMs": 18.0619,
+          "ms": 94.4163,
+          "bytes": 4839,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=20.8, access;dur=32.1, db;dur=33.6, json;dur=0.2, total;dur=86.6"
+        },
+        {
+          "dbMs": 3.8287,
+          "authMs": 33.1738,
+          "ms": 108.6475,
+          "bytes": 4839,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=35.7, access;dur=32.1, db;dur=32.6, json;dur=0.1, total;dur=100.5"
+        }
+      ],
+      "invoices?limit=12": [
+        {
+          "dbMs": 4.6384,
+          "authMs": 32.5719,
+          "ms": 110.3803,
+          "bytes": 4915,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=35.6, access;dur=32.6, db;dur=32.9, json;dur=0.2, total;dur=101.3"
+        },
+        {
+          "dbMs": 4.7209,
+          "authMs": 17.7653,
+          "ms": 92.1552,
+          "bytes": 4915,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=20.6, access;dur=32.3, db;dur=31.7, json;dur=0.1, total;dur=84.7"
+        },
+        {
+          "dbMs": 4.6801,
+          "authMs": 19.4777,
+          "ms": 95.2089,
+          "bytes": 4915,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=22.5, access;dur=31.6, db;dur=34.2, json;dur=0.2, total;dur=88.5"
+        },
+        {
+          "dbMs": 5.7061,
+          "authMs": 31.7621,
+          "ms": 109.2929,
+          "bytes": 4915,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=35.2, access;dur=33.1, db;dur=32.9, json;dur=0.1, total;dur=101.2"
+        },
+        {
+          "dbMs": 5.0687,
+          "authMs": 30.2217,
+          "ms": 109.2205,
+          "bytes": 4915,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=33.2, access;dur=31.8, db;dur=34.0, json;dur=0.3, total;dur=99.3"
+        },
+        {
+          "dbMs": 5.9201,
+          "authMs": 32.2777,
+          "ms": 110.7791,
+          "bytes": 4915,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=35.4, access;dur=32.3, db;dur=33.7, json;dur=0.1, total;dur=101.5"
+        }
+      ],
+      "tasks": [
+        {
+          "dbMs": 3.8415,
+          "authMs": 30.8343,
+          "ms": 106.5221,
+          "bytes": 317,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 4.5827,
+          "authMs": 18.5424,
+          "ms": 95.3371,
+          "bytes": 317,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 5.0431,
+          "authMs": 19.8119,
+          "ms": 94.0589,
+          "bytes": 317,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 3.7088,
+          "authMs": 17.4129,
+          "ms": 92.9732,
+          "bytes": 317,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 4.9012,
+          "authMs": 18.6831,
+          "ms": 94.6049,
+          "bytes": 317,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 3.5721,
+          "authMs": 30.6876,
+          "ms": 106.3751,
+          "bytes": 317,
+          "auth": 1,
+          "sql": 3
+        }
+      ],
+      "expenses": [
+        {
+          "dbMs": 3.9978,
+          "authMs": 19.3322,
+          "ms": 94.531,
+          "bytes": 370,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 4.0379,
+          "authMs": 18.7921,
+          "ms": 93.2644,
+          "bytes": 370,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 4.0926,
+          "authMs": 19.53,
+          "ms": 92.2124,
+          "bytes": 370,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 3.9862,
+          "authMs": 20.9442,
+          "ms": 95.0081,
+          "bytes": 370,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 5.1952,
+          "authMs": 17.999,
+          "ms": 93.7702,
+          "bytes": 370,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 4.7265,
+          "authMs": 31.0602,
+          "ms": 108.9489,
+          "bytes": 370,
+          "auth": 1,
+          "sql": 3
+        }
+      ],
+      "approvals": [
+        {
+          "dbMs": 3.9336,
+          "authMs": 31.981,
+          "ms": 107.5748,
+          "bytes": 2,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 4.4386,
+          "authMs": 18.7594,
+          "ms": 93.704,
+          "bytes": 2,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 4.0607,
+          "authMs": 20.2642,
+          "ms": 94.1236,
+          "bytes": 2,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 3.908,
+          "authMs": 32.805,
+          "ms": 108.5754,
+          "bytes": 2,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 4.4157,
+          "authMs": 19.1786,
+          "ms": 92.1627,
+          "bytes": 2,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 3.866,
+          "authMs": 18.4907,
+          "ms": 95.4249,
+          "bytes": 2,
+          "auth": 1,
+          "sql": 3
+        }
+      ],
+      "departments": [
+        {
+          "dbMs": 2.7339,
+          "authMs": 18.3328,
+          "ms": 91.0765,
+          "bytes": 197,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 2.5857,
+          "authMs": 21.2109,
+          "ms": 94.517,
+          "bytes": 197,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 3.1706,
+          "authMs": 19.4993,
+          "ms": 93.8386,
+          "bytes": 197,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 3.2827,
+          "authMs": 18.3659,
+          "ms": 95.5438,
+          "bytes": 197,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 3.0505,
+          "authMs": 18.8385,
+          "ms": 93.3609,
+          "bytes": 197,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 2.8221,
+          "authMs": 19.788,
+          "ms": 93.47,
+          "bytes": 197,
+          "auth": 1,
+          "sql": 2
+        }
+      ],
+      "employees": [
+        {
+          "dbMs": 5.9526,
+          "authMs": 20.0782,
+          "ms": 98.3639,
+          "bytes": 259,
+          "auth": 1,
+          "sql": 5
+        },
+        {
+          "dbMs": 4.7661,
+          "authMs": 30.0305,
+          "ms": 106.3676,
+          "bytes": 259,
+          "auth": 1,
+          "sql": 5
+        },
+        {
+          "dbMs": 5.8612,
+          "authMs": 32.8857,
+          "ms": 111.5361,
+          "bytes": 259,
+          "auth": 1,
+          "sql": 5
+        },
+        {
+          "dbMs": 4.6531,
+          "authMs": 32.2275,
+          "ms": 107.4402,
+          "bytes": 259,
+          "auth": 1,
+          "sql": 5
+        },
+        {
+          "dbMs": 5.2271,
+          "authMs": 33.2307,
+          "ms": 109.8024,
+          "bytes": 259,
+          "auth": 1,
+          "sql": 5
+        },
+        {
+          "dbMs": 6.3117,
+          "authMs": 19.0551,
+          "ms": 95.7784,
+          "bytes": 259,
+          "auth": 1,
+          "sql": 5
+        }
+      ],
+      "stats/sidebar": [
+        {
+          "dbMs": 3.8552,
+          "authMs": 32.1872,
+          "ms": 107.3471,
+          "bytes": 93,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=35.3, access;dur=32.7, db;dur=31.4, json;dur=0.1, total;dur=99.4"
+        },
+        {
+          "dbMs": 3.6635,
+          "authMs": 19.0087,
+          "ms": 95.0737,
+          "bytes": 93,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=21.9, access;dur=32.9, db;dur=30.7, json;dur=0.1, total;dur=85.6"
+        },
+        {
+          "dbMs": 3.0645,
+          "authMs": 30.0793,
+          "ms": 105.3694,
+          "bytes": 93,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=33.1, access;dur=32.4, db;dur=31.1, json;dur=0.1, total;dur=96.7"
+        },
+        {
+          "dbMs": 3.6074,
+          "authMs": 20.2154,
+          "ms": 92.5525,
+          "bytes": 93,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=23.0, access;dur=31.5, db;dur=30.8, json;dur=0.1, total;dur=85.4"
+        },
+        {
+          "dbMs": 3.3144,
+          "authMs": 19.9033,
+          "ms": 93.8784,
+          "bytes": 93,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=22.4, access;dur=32.5, db;dur=30.8, json;dur=0.1, total;dur=85.8"
+        },
+        {
+          "dbMs": 3.1514,
+          "authMs": 20.3279,
+          "ms": 93.4633,
+          "bytes": 93,
+          "auth": 1,
+          "sql": 2,
+          "server": "auth;dur=23.7, access;dur=31.6, db;dur=31.8, json;dur=0.1, total;dur=87.1"
+        }
+      ],
+      "notifications": [
+        {
+          "dbMs": 2.733,
+          "authMs": 30.3084,
+          "ms": 108.7553,
+          "bytes": 2,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 3.1211,
+          "authMs": 20.3519,
+          "ms": 93.0058,
+          "bytes": 2,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 2.5371,
+          "authMs": 20.269,
+          "ms": 95.0911,
+          "bytes": 2,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 3.4074,
+          "authMs": 21.7426,
+          "ms": 93.66,
+          "bytes": 2,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 3.485,
+          "authMs": 19.683,
+          "ms": 93.0893,
+          "bytes": 2,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 2.3607,
+          "authMs": 19.1005,
+          "ms": 94.3953,
+          "bytes": 2,
+          "auth": 1,
+          "sql": 2
+        }
+      ],
+      "settings/business": [
+        {
+          "dbMs": 3.5432,
+          "authMs": 32.5655,
+          "ms": 109.915,
+          "bytes": 838,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 2.9605,
+          "authMs": 32.7153,
+          "ms": 111.9358,
+          "bytes": 838,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 2.9393,
+          "authMs": 31.6796,
+          "ms": 105.098,
+          "bytes": 838,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 2.9708,
+          "authMs": 17.9959,
+          "ms": 92.5316,
+          "bytes": 838,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 1.8522,
+          "authMs": 20.6357,
+          "ms": 94.8285,
+          "bytes": 838,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 2.9655,
+          "authMs": 19.7787,
+          "ms": 91.9628,
+          "bytes": 838,
+          "auth": 1,
+          "sql": 2
+        }
+      ],
+      "sales/leads": [
+        {
+          "dbMs": 2.4886,
+          "authMs": 21.3291,
+          "ms": 92.7883,
+          "bytes": 27,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 3.2895,
+          "authMs": 21.2401,
+          "ms": 94.728,
+          "bytes": 27,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 3.4835,
+          "authMs": 33.0786,
+          "ms": 109.1596,
+          "bytes": 27,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 3.3128,
+          "authMs": 22.7779,
+          "ms": 94.4482,
+          "bytes": 27,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 2.8096,
+          "authMs": 21.8625,
+          "ms": 93.285,
+          "bytes": 27,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 3.0907,
+          "authMs": 21.9067,
+          "ms": 94.6266,
+          "bytes": 27,
+          "auth": 1,
+          "sql": 2
+        }
+      ],
+      "marketing/campaigns": [
+        {
+          "dbMs": 3.0021,
+          "authMs": 21.0957,
+          "ms": 95.9228,
+          "bytes": 16,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 3.114,
+          "authMs": 20.0405,
+          "ms": 94.148,
+          "bytes": 16,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 2.8844,
+          "authMs": 32.5892,
+          "ms": 106.7179,
+          "bytes": 16,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 3.5629,
+          "authMs": 21.5414,
+          "ms": 93.0511,
+          "bytes": 16,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 2.6978,
+          "authMs": 20.268,
+          "ms": 93.2147,
+          "bytes": 16,
+          "auth": 1,
+          "sql": 2
+        },
+        {
+          "dbMs": 2.574,
+          "authMs": 21.4753,
+          "ms": 94.6316,
+          "bytes": 16,
+          "auth": 1,
+          "sql": 2
+        }
+      ],
+      "reminders": [
+        {
+          "dbMs": 25.1608,
+          "authMs": 20.2066,
+          "ms": 122.3613,
+          "bytes": 110,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 23.2421,
+          "authMs": 22.8472,
+          "ms": 121.0661,
+          "bytes": 110,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 21.4205,
+          "authMs": 26.7462,
+          "ms": 123.0547,
+          "bytes": 110,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 24.0244,
+          "authMs": 28.7258,
+          "ms": 131.1206,
+          "bytes": 110,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 20.6434,
+          "authMs": 21.3077,
+          "ms": 125.9798,
+          "bytes": 110,
+          "auth": 1,
+          "sql": 3
+        },
+        {
+          "dbMs": 24.3417,
+          "authMs": 23.5488,
+          "ms": 147.3289,
+          "bytes": 110,
+          "auth": 1,
+          "sql": 3
+        }
+      ]
+    },
+    "assets": {
+      "js": 2954424
+    },
+    "first": {
+      "ttfb": 202.2,
+      "js": 1090316,
+      "api": 2,
+      "status": 200,
+      "auth": 4,
+      "queries": 8
+    }
+  }
+}

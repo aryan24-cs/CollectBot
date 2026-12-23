@@ -5,6 +5,7 @@ export interface UserWorkspace {
   businessName: string
   businessLogo?: string | null
   role: "OWNER" | "FINANCE" | "SALES" | "MARKETING"
+  employeeId?: string
   designation?: string | null
   isOwner: boolean
   city?: string | null
@@ -32,37 +33,19 @@ export function determineRoleDashboard(role: string): string {
  * Retrieves all valid, active business workspaces that a user belongs to.
  * Checks both direct business ownership and active employee memberships.
  */
-export async function getUserWorkspaces(userId: string, email?: string): Promise<UserWorkspace[]> {
+export async function getUserWorkspaces(userId: string): Promise<UserWorkspace[]> {
+  if (!userId) return []
   const adminDb = getSupabaseServiceRoleClient()
   const workspacesMap = new Map<string, UserWorkspace>()
 
   // 1. Fetch Owned Businesses
-  if (userId) {
-    const { data: ownedBusinesses, error: ownerErr } = await adminDb
+  const ownedQuery = adminDb
       .from("businesses")
       .select("id, name, logo_url, city, currency, created_at")
       .eq("user_id", userId)
 
-    if (!ownerErr && ownedBusinesses) {
-      for (const biz of (ownedBusinesses as any[])) {
-        workspacesMap.set(biz.id, {
-          businessId: biz.id,
-          businessName: biz.name || "My Business",
-          businessLogo: biz.logo_url || null,
-          role: "OWNER",
-          designation: "Business Owner",
-          isOwner: true,
-          city: biz.city || null,
-          currency: biz.currency || "INR",
-          targetDashboard: "/dashboard",
-          createdAt: biz.created_at || new Date().toISOString(),
-        })
-      }
-    }
-  }
-
   // 2. Fetch Employee Memberships
-  let employeeQuery = adminDb
+  const employeeQuery = adminDb
     .from("employees")
     .select(`
       id,
@@ -77,17 +60,22 @@ export async function getUserWorkspaces(userId: string, email?: string): Promise
     `)
     .eq("status", "active")
 
-  if (userId && email) {
-    employeeQuery = employeeQuery.or(`user_id.eq.${userId},email.ilike.${email.trim()}`)
-  } else if (userId) {
-    employeeQuery = employeeQuery.eq("user_id", userId)
-  } else if (email) {
-    employeeQuery = employeeQuery.ilike("email", email.trim())
+    .eq("user_id", userId)
+    .is("deleted_at", null)
+
+  const [{ data: ownedBusinesses, error: ownerErr }, { data: employeeMemberships, error: empErr }] =
+    await Promise.all([ownedQuery, employeeQuery])
+  if (ownerErr) throw new Error("Unable to load owned workspaces")
+  for (const biz of ownedBusinesses) {
+    workspacesMap.set(biz.id, {
+      businessId: biz.id, businessName: biz.name || "My Business", businessLogo: biz.logo_url,
+      role: "OWNER", designation: "Business Owner", isOwner: true, city: biz.city,
+      currency: biz.currency || "INR", targetDashboard: "/dashboard", createdAt: biz.created_at,
+    })
   }
 
-  const { data: employeeMemberships, error: empErr } = await employeeQuery
-
-  if (!empErr && employeeMemberships) {
+  if (empErr) throw new Error("Unable to load memberships")
+  if (employeeMemberships) {
     for (const emp of (employeeMemberships as any[])) {
       const biz: any = emp.business
       if (!biz || !biz.id) continue
@@ -97,22 +85,15 @@ export async function getUserWorkspaces(userId: string, email?: string): Promise
         continue
       }
 
-      // Auto-link user_id on the employee record if missing
-      if (userId && (!emp.user_id || emp.user_id !== userId)) {
-        await (adminDb as any)
-          .from("employees")
-          .update({ user_id: userId, status: "active" })
-          .eq("id", emp.id)
-      }
-
-      const role = (emp.employee_type || "FINANCE").toUpperCase() as "OWNER" | "FINANCE" | "SALES" | "MARKETING"
+      const role = emp.employee_type
+      if (role !== "FINANCE" && role !== "SALES" && role !== "MARKETING") continue
       workspacesMap.set(biz.id, {
-        businessId: biz.id,
+        businessId: biz.id, employeeId: emp.id,
         businessName: biz.name || "Workspace",
         businessLogo: biz.logo_url || null,
         role: role,
         designation: emp.designation || (role === "SALES" ? "Sales Executive" : role === "MARKETING" ? "Marketing Lead" : "Finance Specialist"),
-        isOwner: role === "OWNER",
+        isOwner: false,
         city: biz.city || null,
         currency: biz.currency || "INR",
         targetDashboard: determineRoleDashboard(role),
@@ -129,13 +110,12 @@ export async function getUserWorkspaces(userId: string, email?: string): Promise
  */
 export async function resolveActiveWorkspace(
   userId: string,
-  email?: string,
   preferredBusinessId?: string | null
 ): Promise<{
   activeWorkspace: UserWorkspace | null
   allWorkspaces: UserWorkspace[]
 }> {
-  const allWorkspaces = await getUserWorkspaces(userId, email)
+  const allWorkspaces = await getUserWorkspaces(userId)
 
   if (allWorkspaces.length === 0) {
     return { activeWorkspace: null, allWorkspaces: [] }
@@ -152,4 +132,10 @@ export async function resolveActiveWorkspace(
   // Default to first workspace (Owned business prioritized, or first employee workspace)
   const defaultWorkspace = allWorkspaces.find((w) => w.isOwner) || allWorkspaces[0]
   return { activeWorkspace: defaultWorkspace, allWorkspaces }
+}
+
+export async function claimInvitations(userId: string, verifiedEmail: string) {
+  const { error } = await getSupabaseServiceRoleClient().from("employees").update({ user_id: userId })
+    .eq("email", verifiedEmail.trim().toLowerCase()).eq("status", "active").is("deleted_at", null).is("user_id", null)
+  if (error) throw new Error("Unable to claim invitations")
 }

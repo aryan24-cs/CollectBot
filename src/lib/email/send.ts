@@ -23,7 +23,7 @@ async function getAttachmentBuffer(url: string): Promise<Buffer | null> {
     const arrayBuffer = await res.arrayBuffer()
     return Buffer.from(arrayBuffer)
   } catch (err) {
-    console.error(`Failed to download attachment from URL: ${url}`, err)
+    console.error("Attachment unavailable")
     return null
   }
 }
@@ -40,27 +40,18 @@ interface SendInvoiceEmailParams {
   items: { description: string; amount: string }[]
   businessPhone: string
   businessEmail: string
-  pdfUrl?: string | null
+  pdfBuffer?: Buffer
 }
 
 export async function sendInvoiceEmail({
   to,
   businessName,
-  pdfUrl,
+  pdfBuffer,
   ...props
 }: SendInvoiceEmailParams) {
   const subject = `Invoice ${props.invoiceNumber} from ${businessName} — ${props.amount} due ${props.dueDate}`
   
-  const attachments: any[] = []
-  if (pdfUrl) {
-    const buffer = await getAttachmentBuffer(pdfUrl)
-    if (buffer) {
-      attachments.push({
-        filename: `${props.invoiceNumber}.pdf`,
-        content: buffer,
-      })
-    }
-  }
+  const attachments = pdfBuffer ? [{ filename: `${props.invoiceNumber}.pdf`, content: pdfBuffer }] : []
 
   const html = await renderHtml(InvoiceEmail({ businessName, ...props }))
 
@@ -72,7 +63,6 @@ export async function sendInvoiceEmail({
     attachments,
   })
 
-  console.log(`Invoice email sent successfully via SMTP to ${to}`)
 }
 
 interface SendReminderEmailParams {
@@ -109,7 +99,6 @@ export async function sendReminderEmail({
     html,
   })
 
-  console.log(`Reminder email (${reminderType}) sent successfully via SMTP to ${to}`)
 }
 
 interface SendReceiptEmailParams {
@@ -152,7 +141,6 @@ export async function sendReceiptEmail({
     attachments,
   })
 
-  console.log(`Receipt email sent successfully via SMTP to ${to}`)
 }
 
 interface SendOwnerPaymentAlertParams {

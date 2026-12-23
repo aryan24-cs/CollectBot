@@ -1,5 +1,7 @@
 "use client"
 
+import { useWorkspaceWrite } from "@/components/layout/WorkspaceData"
+
 import * as React from "react"
 import { 
   Palette, 
@@ -17,6 +19,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import LiveInvoiceBuilder from "@/components/invoice/LiveInvoiceBuilder"
 
 export default function BrandingSettingsPage() {
+  const write = useWorkspaceWrite()
   const [isLoading, setIsLoading] = React.useState(true)
   const [isSaving, setIsSaving] = React.useState(false)
 
@@ -64,7 +67,7 @@ export default function BrandingSettingsPage() {
     e.preventDefault()
     try {
       setIsSaving(true)
-      const res = await fetch("/api/settings/branding", {
+      const res = await write("/api/settings/branding", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -200,7 +203,7 @@ export default function BrandingSettingsPage() {
                   <label className="text-xs font-bold text-ink-primary">Whitelabel & Elements</label>
                   
                   <label className="flex items-center justify-between p-3 rounded-xl bg-[#FAF8F5] border border-[#EEE9E4] text-xs font-semibold text-ink-black cursor-pointer">
-                    <span>Remove "Powered by CollectBot" Branding</span>
+                    <span>Remove &quot;Powered by CollectBot&quot; Branding</span>
                     <input
                       type="checkbox"
                       checked={!showCollectbotBadge}

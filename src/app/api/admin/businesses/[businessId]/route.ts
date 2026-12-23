@@ -1,3 +1,4 @@
+import { apiFailure } from "@/lib/apiFailure"
 import { NextRequest, NextResponse } from "next/server"
 import { verifyAdminAccess, logAdminAction } from "../../middleware"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
@@ -62,12 +63,8 @@ export async function GET(
       subscription: subscriptionRes.data || null,
       overrides: overrideRes.data || null,
     })
-  } catch (err: any) {
-    console.error("Admin business detail error:", err)
-    return NextResponse.json(
-      { error: err.message || "Failed to load business" },
-      { status: 500 }
-    )
+  } catch (err) {
+    return apiFailure(err, "/api/admin/businesses/[businessId]", "Failed to load business")
   }
 }
 
@@ -75,7 +72,7 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ businessId: string }> }
 ) {
-  const { admin, error, status } = await verifyAdminAccess()
+  const { admin, error, status } = await verifyAdminAccess("write")
   if (error) return NextResponse.json({ error }, { status })
 
   try {
@@ -102,11 +99,8 @@ export async function PATCH(
     })
 
     return NextResponse.json(data)
-  } catch (err: any) {
-    return NextResponse.json(
-      { error: err.message || "Failed to update business" },
-      { status: 500 }
-    )
+  } catch (err) {
+    return apiFailure(err, "/api/admin/businesses/[businessId]", "Failed to update business")
   }
 }
 
@@ -114,7 +108,7 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ businessId: string }> }
 ) {
-  const { admin, error, status } = await verifyAdminAccess()
+  const { admin, error, status } = await verifyAdminAccess("write")
   if (error) return NextResponse.json({ error }, { status })
 
   try {
@@ -132,102 +126,21 @@ export async function DELETE(
       return NextResponse.json({ error: "Business not found" }, { status: 404 })
     }
 
-    // 2. Fetch invoice IDs of this business to delete associated reminder logs
-    const { data: invoices } = await supabase
-      .from("invoices")
-      .select("id")
-      .eq("business_id", businessId)
-
-    const invoiceIds = (invoices || []).map(inv => inv.id)
-
-    // 3. Delete reminder logs referencing invoices
-    if (invoiceIds.length > 0) {
-      const { error: deleteRemLogsErr } = await supabase
-        .from("reminder_logs")
-        .delete()
-        .in("invoice_id", invoiceIds)
-      if (deleteRemLogsErr) {
-        throw new Error(`Failed to delete reminder logs: ${deleteRemLogsErr.message}`)
-      }
-    }
-
-    // 4. Delete all other dependent entities sequentially with explicit error checking
-    const tablesToDelete = [
-      "reminder_logs",
-      "activity_logs",
-      "notification_settings",
-      "team_members",
-      "business_feature_overrides",
-      "payments",
-      "subscriptions",
-      "recurring_schedules"
-    ]
-
-    for (const table of tablesToDelete) {
-      // Check if table exists by doing a select first to avoid failures if optional features tables aren't present
-      const { error: checkErr } = await supabase.from(table).select("id").limit(1)
-      if (checkErr && checkErr.code === "42P01") {
-        // Table does not exist (relation does not exist) - skip it safely
-        continue
-      }
-
-      const { error: deleteErr } = await supabase
-        .from(table)
-        .delete()
-        .eq("business_id", businessId)
-      if (deleteErr) {
-        throw new Error(`Failed to delete records from ${table}: ${deleteErr.message}`)
-      }
-    }
-
-    // 5. Delete invoices and clients
-    const { error: deleteInvsErr } = await supabase
-      .from("invoices")
-      .delete()
-      .eq("business_id", businessId)
-    if (deleteInvsErr) {
-      throw new Error(`Failed to delete invoices: ${deleteInvsErr.message}`)
-    }
-
-    const { error: deleteClisErr } = await supabase
-      .from("clients")
-      .delete()
-      .eq("business_id", businessId)
-    if (deleteClisErr) {
-      throw new Error(`Failed to delete clients: ${deleteClisErr.message}`)
-    }
-
-    // 6. Delete the business record directly
-    const { error: deleteBizError } = await supabase
-      .from("businesses")
-      .delete()
-      .eq("id", businessId)
-    if (deleteBizError) {
-      throw new Error(`Failed to delete business: ${deleteBizError.message}`)
-    }
-
-    // 7. Delete the auth user
-    if (business.user_id) {
-      const { error: deleteUserError } = await supabase.auth.admin.deleteUser(business.user_id)
-      if (deleteUserError) {
-        console.warn("Auth user delete failed:", deleteUserError)
-      }
-    }
+    if (admin?.role !== "super_admin") return NextResponse.json({ error: "Super admin access required" }, { status: 403 })
+    // Foreign keys handle dependencies in one transaction. Never delete a shared identity.
+    const { error: deleteError } = await supabase.from("businesses").delete().eq("id", businessId).select("id").single()
+    if (deleteError) throw deleteError
 
     await logAdminAction({
       adminId: admin!.id,
       action: "delete_business",
       targetType: "business",
       targetId: businessId,
-      description: `Permanently deleted business "${business.name}" and owner account "${business.user_id}"`,
+      description: `Permanently deleted business "${business.name}" without deleting the owner account`,
     })
 
     return NextResponse.json({ success: true, message: "Business deleted successfully" })
-  } catch (err: any) {
-    console.error("Delete business error:", err)
-    return NextResponse.json(
-      { error: err.message || "Failed to delete business" },
-      { status: 500 }
-    )
+  } catch (err) {
+    return apiFailure(err, "/api/admin/businesses/[businessId]", "Failed to delete business")
   }
 }

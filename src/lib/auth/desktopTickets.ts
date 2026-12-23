@@ -2,6 +2,7 @@ import crypto from "node:crypto"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
 
 interface TicketPayload {
+  challenge: string
   userId: string
   sessionData: Record<string, any>
   ipAddress?: string
@@ -186,7 +187,7 @@ export async function createDesktopAuthTicket(payload: TicketPayload): Promise<s
 
   // Generate 256 bits (32 bytes) of secure cryptographic entropy
   const rawTicket = crypto.randomBytes(32).toString("hex")
-  const ticketHash = crypto.createHash("sha256").update(rawTicket).digest("hex")
+  const ticketHash = crypto.createHash("sha256").update(rawTicket + ":" + payload.challenge).digest("hex")
   const expiresAt = new Date(Date.now() + 60 * 1000)
 
   // Encrypt session tokens using AES-256-GCM envelope before database storage
@@ -236,13 +237,15 @@ export async function createDesktopAuthTicket(payload: TicketPayload): Promise<s
  * 
  * In production, queries PostgreSQL exclusively with RETURNING.
  */
-export async function consumeDesktopAuthTicket(rawTicket: string): Promise<Record<string, any> | null> {
+export async function consumeDesktopAuthTicket(rawTicket: string, verifier: string): Promise<Record<string, any> | null> {
   if (!rawTicket || typeof rawTicket !== "string" || rawTicket.length < 32) {
     return null
   }
 
   const isProduction = process.env.NODE_ENV === "production"
-  const ticketHash = crypto.createHash("sha256").update(rawTicket).digest("hex")
+  if (!/^[a-f0-9]{64}$/.test(verifier)) return null
+  const challenge = crypto.createHash("sha256").update(verifier).digest("hex")
+  const ticketHash = crypto.createHash("sha256").update(rawTicket + ":" + challenge).digest("hex")
   const nowIso = new Date().toISOString()
   const nowMs = Date.now()
 

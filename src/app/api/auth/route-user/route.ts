@@ -1,15 +1,15 @@
-import { NextRequest, NextResponse } from "next/server"
+import getSupabaseServerClient from "@/lib/supabase/server"
+import { NextResponse } from "next/server"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
-import { getUserWorkspaces, determineRoleDashboard } from "@/lib/auth/workspaces"
+import { claimInvitations, getUserWorkspaces, determineRoleDashboard } from "@/lib/auth/workspaces"
 
-export async function POST(request: NextRequest) {
+export async function POST() {
   try {
-    const { userId, email } = await request.json()
-
-    if (!userId && !email) {
-      return NextResponse.json({ error: "Missing user identity parameters." }, { status: 400 })
-    }
-
+    const client = await getSupabaseServerClient()
+    const { data: { user } } = await client.auth.getUser()
+    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    const userId = user.id
+    const email = user.email_confirmed_at ? user.email : undefined
     const adminDb = getSupabaseServiceRoleClient()
 
     // 1. Check if Super Admin
@@ -17,17 +17,18 @@ export async function POST(request: NextRequest) {
       const { data: adminUser } = await adminDb
         .from("admin_users")
         .select("role, is_active")
-        .ilike("email", email)
+        .eq("user_id", userId)
         .eq("is_active", true)
         .maybeSingle()
 
-      if (adminUser || email === "aryan.nda.2163@gmail.com") {
+      if (adminUser) {
         return NextResponse.json({ destination: "/admin/overview", role: "SUPER_ADMIN" })
       }
     }
 
     // 2. Resolve all workspaces for this user (both Owned and Employee memberships)
-    const workspaces = await getUserWorkspaces(userId, email)
+    if (user.email_confirmed_at && user.email) await claimInvitations(user.id, user.email)
+    const workspaces = await getUserWorkspaces(userId)
 
     // Case 1: 0 Workspaces -> New Owner Onboarding
     if (workspaces.length === 0) {

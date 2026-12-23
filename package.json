@@ -1,6 +1,6 @@
 {
   "name": "collectbot",
-  "version": "0.1.1-beta.1",
+  "version": "0.1.2-beta.1",
   "private": true,
   "description": "CollectBot — One Business OS. Finance • Sales • Marketing",
   "author": "CollectBot Technologies <support@collectbot.in>",
@@ -12,11 +12,13 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --test tests/**/*.test.mjs",
+    "test:database": "node tests/integration/workspaces.mjs",
+    "test:ui": "node tests/integration/browser.mjs",
     "desktop:compile": "node desktop/build.mjs",
     "desktop:build": "node desktop/build.mjs",
     "desktop:dev": "node desktop/build.mjs && node desktop/dev-runner.mjs",
     "desktop:start": "node desktop/build.mjs && electron desktop/dist/main.js",
-    "desktop:dist": "node desktop/build.mjs && electron-builder --win --x64"
+    "desktop:dist": "node desktop/build.mjs && electron-builder --win --x64 --publish never"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",
@@ -34,6 +36,7 @@
     "@react-pdf/renderer": "^4.5.1",
     "@supabase/ssr": "^0.12.0",
     "@supabase/supabase-js": "^2.110.1",
+    "@tanstack/react-query": "5.108.9",
     "@tanstack/react-table": "^8.21.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -41,9 +44,9 @@
     "electron-updater": "^6.8.11",
     "inngest": "^4.11.0",
     "lucide-react": "^1.23.0",
-    "next": "16.2.10",
+    "next": "16.5.3",
     "next-themes": "^0.4.6",
-    "nodemailer": "^9.0.3",
+    "nodemailer": "9.1.1",
     "razorpay": "^2.9.6",
     "react": "19.2.4",
     "react-dom": "19.2.4",
@@ -58,6 +61,7 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/nodemailer": "^8.0.1",
@@ -68,7 +72,8 @@
     "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
     "eslint": "^9",
-    "eslint-config-next": "16.2.10",
+    "eslint-config-next": "16.5.3",
+    "playwright-core": "1.66.1",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

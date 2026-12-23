@@ -2,6 +2,8 @@ import { BrowserWindow, shell, ipcMain, app, dialog, Notification } from "electr
 import path from "node:path"
 import fs from "node:fs/promises"
 import crypto from "node:crypto"
+import { pathToFileURL } from "node:url"
+import { log } from "./diagnostics"
 import { getUpdateStatus } from "./updater"
 
 const ALLOWED_PROD_HOSTS = ["collectbot.vercel.app"]
@@ -19,33 +21,12 @@ const APPROVED_EXTERNAL_HOST_PATTERNS = [
 ]
 
 // In-memory registry of active OAuth state nonces (5-minute TTL)
-const pendingAuthStates = new Map<string, number>()
+const pending = new Map<string, { verifier: string; expires: number }>()
 
-function purgeExpiredAuthStates() {
-  const now = Date.now()
-  for (const [state, expiresAt] of pendingAuthStates.entries()) {
-    if (expiresAt <= now) {
-      pendingAuthStates.delete(state)
-    }
-  }
-}
-
-export function registerAuthState(state: string, ttlMs = 5 * 60 * 1000): void {
-  purgeExpiredAuthStates()
-  pendingAuthStates.set(state, Date.now() + ttlMs)
-}
-
-export function verifyAndConsumeAuthState(state: string): boolean {
-  purgeExpiredAuthStates()
-  if (!state || typeof state !== "string") return false
-  const expiresAt = pendingAuthStates.get(state)
-  if (!expiresAt || expiresAt <= Date.now()) {
-    pendingAuthStates.delete(state)
-    return false
-  }
-  // Single-use: burn state immediately upon verification
-  pendingAuthStates.delete(state)
-  return true
+export function consumeAuthVerifier(state: string) {
+  const entry = pending.get(state)
+  pending.delete(state)
+  return entry && entry.expires > Date.now() ? entry.verifier : undefined
 }
 
 export function isAllowedHost(hostname: string, isDev: boolean): boolean {
@@ -58,7 +39,7 @@ export function isApprovedExternalUrl(rawUrl: string): boolean {
   try {
     const parsed = new URL(rawUrl)
     if (parsed.protocol === "mailto:") return true
-    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return false
+    if (parsed.username || parsed.password || parsed.port || parsed.protocol !== "https:") return false
 
     return APPROVED_EXTERNAL_HOST_PATTERNS.some((pattern) => pattern.test(parsed.hostname))
   } catch {
@@ -69,61 +50,23 @@ export function isApprovedExternalUrl(rawUrl: string): boolean {
 export function configureSecurity(mainWindow: BrowserWindow, targetUrl: string, isDev: boolean): void {
   const allowedOrigin = new URL(targetUrl).origin
 
-  // 1. Navigation Guard for Top-Level Window Navigation
-  mainWindow.webContents.on("will-navigate", (event, navigationUrl) => {
-    try {
-      const parsed = new URL(navigationUrl)
-
-      // Allow internal app navigation
-      if (isAllowedHost(parsed.hostname, isDev)) {
-        return
-      }
-
-      // Allow local offline asset
-      if (parsed.protocol === "file:") {
-        return
-      }
-
-      // External navigation intercepted
+  const open = (url: string) => {
+    if (isApprovedExternalUrl(url)) shell.openExternal(url).catch(error => log("external", error))
+  }
+  mainWindow.webContents.on("will-navigate", event => {
+    if (new URL(event.url).origin !== allowedOrigin) {
       event.preventDefault()
-      if (isApprovedExternalUrl(navigationUrl)) {
-        shell.openExternal(navigationUrl)
-      } else {
-        console.warn(`[Security] Blocked unauthorized navigation attempt to: ${navigationUrl}`)
-      }
-    } catch {
-      event.preventDefault()
+      open(event.url)
     }
   })
-
-  // 2. Window Open Guard (window.open, target="_blank", window popups)
+  mainWindow.webContents.on("will-redirect", event => {
+    if (event.isMainFrame && new URL(event.url).origin !== allowedOrigin) event.preventDefault()
+  })
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    try {
-      const parsed = new URL(url)
-
-      // If internal, open in same window or deny
-      if (isAllowedHost(parsed.hostname, isDev)) {
-        mainWindow.loadURL(url)
-        return { action: "deny" }
-      }
-
-      // If approved external service, delegate to system default browser
-      if (isApprovedExternalUrl(url)) {
-        shell.openExternal(url)
-        return { action: "deny" }
-      }
-
-      // Standard web links fallback (http/https only)
-      if (parsed.protocol === "https:" || parsed.protocol === "http:" || parsed.protocol === "mailto:") {
-        shell.openExternal(url)
-        return { action: "deny" }
-      }
-
-      console.warn(`[Security] Rejected window.open request for untrusted protocol: ${url}`)
-      return { action: "deny" }
-    } catch {
-      return { action: "deny" }
-    }
+    if (new URL(url).origin === allowedOrigin) {
+      mainWindow.loadURL(url).catch(error => log("navigation", error))
+    } else open(url)
+    return { action: "deny" }
   })
 
   // 3. Disable DevTools Shortcuts in Production
@@ -139,10 +82,20 @@ export function configureSecurity(mainWindow: BrowserWindow, targetUrl: string, 
   }
 
   // 4. Secure IPC Handlers with Origin Verification
-  setupIpcHandlers(allowedOrigin, isDev, mainWindow)
+  setupIpcHandlers(allowedOrigin, mainWindow)
 }
 
-function setupIpcHandlers(allowedOrigin: string, isDev: boolean, mainWindow: BrowserWindow) {
+function setupIpcHandlers(allowedOrigin: string, mainWindow: BrowserWindow) {
+  let approvedPath: string | null = null
+  mainWindow.webContents.on("did-start-navigation", event => {
+    if (event.isMainFrame && !event.isSameDocument) approvedPath = null
+  })
+  function verifySender(event: Electron.IpcMainInvokeEvent, allowRetry = false) {
+    const frame = event.senderFrame
+    if (!frame || event.sender !== mainWindow.webContents || frame !== event.sender.mainFrame) throw new Error("Invalid IPC frame")
+    if (allowRetry && frame.url === pathToFileURL(path.join(__dirname, "../assets/offline.html")).href) return
+    if (new URL(frame.url).origin !== allowedOrigin) throw new Error("Invalid IPC origin")
+  }
   // Clear any existing handlers to prevent duplicate registration
   const handlers = [
     "desktop:get-version",
@@ -159,51 +112,49 @@ function setupIpcHandlers(allowedOrigin: string, isDev: boolean, mainWindow: Bro
   handlers.forEach((h) => ipcMain.removeHandler(h))
 
   ipcMain.handle("desktop:get-version", (event) => {
-    verifySender(event.senderFrame?.url, allowedOrigin, isDev)
+    verifySender(event)
     return app.getVersion()
   })
 
   ipcMain.handle("desktop:get-update-status", (event) => {
-    verifySender(event.senderFrame?.url, allowedOrigin, isDev)
+    verifySender(event)
     return getUpdateStatus()
   })
 
   ipcMain.handle("desktop:reload", (event) => {
-    verifySender(event.senderFrame?.url, allowedOrigin, isDev)
-    mainWindow.loadURL(allowedOrigin)
-    return
+    verifySender(event, true)
+    return mainWindow.loadURL(allowedOrigin).catch(error => log("retry", error))
   })
 
   ipcMain.handle("desktop:logout", async (event) => {
-    verifySender(event.senderFrame?.url, allowedOrigin, isDev)
+    verifySender(event)
     try {
       await mainWindow.webContents.session.clearStorageData({
         storages: ["cookies", "localstorage"],
       })
       console.log("[DesktopAuth] Desktop session storage cleared successfully on logout.")
       return true
-    } catch (err: any) {
-      console.error("[DesktopAuth] Error clearing desktop session on logout:", err?.message)
+    } catch (err) {
+      log("ipc-failure", err)
       return false
     }
   })
 
   ipcMain.handle("desktop:open-external", async (event, targetUrl: string) => {
-    verifySender(event.senderFrame?.url, allowedOrigin, isDev)
+    verifySender(event)
 
     if (typeof targetUrl !== "string") {
       throw new Error("Invalid URL parameter")
     }
 
     try {
-      const parsed = new URL(targetUrl)
-      if (!["https:", "http:", "mailto:"].includes(parsed.protocol)) {
+      if (!isApprovedExternalUrl(targetUrl)) {
         throw new Error("Disallowed protocol")
       }
       await shell.openExternal(targetUrl)
       return true
-    } catch (err: any) {
-      console.warn(`[Security] desktop:open-external error: ${err.message}`)
+    } catch (err) {
+      log("ipc-failure", err)
       return false
     }
   })
@@ -212,20 +163,22 @@ function setupIpcHandlers(allowedOrigin: string, isDev: boolean, mainWindow: Bro
   // Google OAuth Desktop Trigger
   // ─────────────────────────────────────────────────────────────
   ipcMain.handle("desktop:start-google-auth", async (event) => {
-    verifySender(event.senderFrame?.url, allowedOrigin, isDev)
+    verifySender(event)
 
     try {
       // Generate 256-bit cryptographic state nonce
-      const stateNonce = crypto.randomBytes(32).toString("hex")
-      registerAuthState(stateNonce)
+      const verifier = crypto.randomBytes(32).toString("hex")
+      const stateNonce = crypto.createHash("sha256").update(verifier).digest("hex")
+      pending.clear()
+      pending.set(stateNonce, { verifier, expires: Date.now() + 300000 })
 
       const authUrl = `${allowedOrigin}/api/auth/desktop/login?state=${encodeURIComponent(stateNonce)}`
-      console.log("[DesktopAuth] Launching system browser for Google OAuth:", authUrl)
+      log("oauth-start")
 
       await shell.openExternal(authUrl)
       return true
-    } catch (err: any) {
-      console.error("[DesktopAuth] Failed to launch Google OAuth in external browser:", err)
+    } catch (err) {
+      log("ipc-failure", err)
       return false
     }
   })
@@ -234,7 +187,7 @@ function setupIpcHandlers(allowedOrigin: string, isDev: boolean, mainWindow: Bro
   // Native Desktop Notifications
   // ─────────────────────────────────────────────────────────────
   ipcMain.handle("desktop:notify", (event, options: { title: string; body: string; silent?: boolean }) => {
-    verifySender(event.senderFrame?.url, allowedOrigin, isDev)
+    verifySender(event)
 
     if (!Notification.isSupported()) {
       return false
@@ -264,8 +217,8 @@ function setupIpcHandlers(allowedOrigin: string, isDev: boolean, mainWindow: Bro
   // ─────────────────────────────────────────────────────────────
   // Native File Operations
   // ─────────────────────────────────────────────────────────────
-  ipcMain.handle("desktop:save-file-dialog", async (event, args: { defaultName?: string; filters?: any[] }) => {
-    verifySender(event.senderFrame?.url, allowedOrigin, isDev)
+  ipcMain.handle("desktop:save-file-dialog", async (event, args: { defaultName?: string; filters?: Electron.FileFilter[] }) => {
+    verifySender(event)
 
     const safeDefault = path.basename(args.defaultName || "document.pdf").replace(/[^a-zA-Z0-9._-]/g, "_")
     const result = await dialog.showSaveDialog(mainWindow, {
@@ -278,16 +231,21 @@ function setupIpcHandlers(allowedOrigin: string, isDev: boolean, mainWindow: Bro
       return null
     }
 
+    verifySender(event)
+    approvedPath = result.filePath
     return result.filePath
   })
 
   ipcMain.handle("desktop:save-file-content", async (event, args: { filePath: string; buffer: ArrayBuffer }) => {
-    verifySender(event.senderFrame?.url, allowedOrigin, isDev)
+    verifySender(event)
 
     if (!args.filePath || typeof args.filePath !== "string") {
       throw new Error("Invalid file path")
     }
 
+    if (args.filePath !== approvedPath) throw new Error("Save location not approved")
+    approvedPath = null
+    if (!(args.buffer instanceof ArrayBuffer) || args.buffer.byteLength > 50 * 1024 * 1024) throw new Error("Invalid file content")
     // 1. Prevent path traversal
     if (args.filePath.includes("..")) {
       throw new Error("Security Violation: Path traversal detected")
@@ -315,8 +273,8 @@ function setupIpcHandlers(allowedOrigin: string, isDev: boolean, mainWindow: Bro
       if (lstat.isSymbolicLink()) {
         throw new Error("Security Violation: Disallowed write to symbolic link target")
       }
-    } catch (err: any) {
-      if (err.code !== "ENOENT") throw err
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err
     }
 
     // 5. Payload size cap (50MB)
@@ -329,8 +287,8 @@ function setupIpcHandlers(allowedOrigin: string, isDev: boolean, mainWindow: Bro
     return true
   })
 
-  ipcMain.handle("desktop:open-file-dialog", async (event, args: { filters?: any[] }) => {
-    verifySender(event.senderFrame?.url, allowedOrigin, isDev)
+  ipcMain.handle("desktop:open-file-dialog", async (event, args: { filters?: Electron.FileFilter[] }) => {
+    verifySender(event)
 
     const result = await dialog.showOpenDialog(mainWindow, {
       title: "Select File to Upload",
@@ -364,26 +322,4 @@ function setupIpcHandlers(allowedOrigin: string, isDev: boolean, mainWindow: Bro
       fileData: fileBuffer.buffer.slice(fileBuffer.byteOffset, fileBuffer.byteOffset + fileBuffer.byteLength),
     }
   })
-}
-
-function verifySender(senderUrl: string | undefined, allowedOrigin: string, isDev: boolean) {
-  if (!senderUrl) {
-    throw new Error("Security Violation: Missing sender origin")
-  }
-
-  try {
-    const sender = new URL(senderUrl)
-    // Allow local offline page
-    if (sender.protocol === "file:") return
-
-    // Allow configured target origin
-    if (sender.origin === allowedOrigin) return
-
-    // In dev mode, allow localhost/127.0.0.1
-    if (isDev && ALLOWED_DEV_HOSTS.includes(sender.hostname)) return
-
-    throw new Error(`Security Violation: Unauthorized IPC sender origin (${sender.origin})`)
-  } catch (err: any) {
-    throw new Error(`Security Violation: ${err.message}`)
-  }
 }

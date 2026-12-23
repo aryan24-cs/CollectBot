@@ -1,3 +1,4 @@
+import { apiFailure } from "@/lib/apiFailure"
 import { NextRequest, NextResponse } from "next/server"
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole"
 import { requireBusinessUser } from "@/lib/auth/checkRole"
@@ -38,6 +39,9 @@ export async function POST(
       )
     }
 
+    if (!invoice.client?.email || invoice.client.business_id !== business.id || !invoice.payment_link || invoice.status === "draft") {
+      return NextResponse.json({ error: "Send an invoice with a current payment link and client email first." }, { status: 422 })
+    }
     const todayISTString = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date())
     const today = new Date(todayISTString)
     const dueDate = new Date(invoice.due_date)
@@ -75,8 +79,8 @@ export async function POST(
           status: "sent",
           phone_or_email: invoice.client.email,
         })
-      } catch (mailErr: any) {
-        console.error("Email reminder dispatch failed:", mailErr)
+      } catch {
+        return NextResponse.json({ error: "Reminder delivery failed." }, { status: 502 })
       }
     }
 
@@ -88,6 +92,8 @@ export async function POST(
         reminder_count: currentCount + 1,
       })
       .eq("id", id)
+      .eq("business_id", business.id)
+      .eq("reminder_count", currentCount)
 
     // Log Activity
     await adminDb.from("activity_logs").insert({
@@ -102,8 +108,7 @@ export async function POST(
       sentVia,
       message: `Reminder sent to ${sentVia.join(" & ") || "client"}`,
     })
-  } catch (err: any) {
-    console.error("POST /api/invoices/[id]/remind error:", err)
-    return NextResponse.json({ error: err.message || "Something went wrong" }, { status: 500 })
+  } catch (err) {
+    return apiFailure(err, "/api/invoices/[id]/remind")
   }
 }

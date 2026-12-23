@@ -40,8 +40,8 @@ export default function PaymentSuccessPage() {
           setPaymentDetails({
             status: "captured",
             amount: invData.total,
-            method: "online",
-            id: razorpay_payment_id || invData.payment_link_id || "Reconciled Online",
+            method: "Reconciled",
+            id: "See invoice history",
           })
           return
         }
@@ -110,7 +110,7 @@ export default function PaymentSuccessPage() {
             <XCircle className="w-12 h-12 text-rose-500 mx-auto mb-2" />
             <CardTitle className="text-xl font-bold text-white">Verification Failed</CardTitle>
             <CardDescription className="text-slate-400">
-              We couldn't confirm your payment status.
+              We couldn&apos;t confirm your payment status.
             </CardDescription>
           </CardHeader>
           <CardContent className="text-center text-sm text-slate-350 space-y-4">
@@ -151,7 +151,7 @@ export default function PaymentSuccessPage() {
             </div>
             <CardTitle className="text-2xl font-black text-white">Payment Successful!</CardTitle>
             <CardDescription className="text-slate-400 text-xs">
-              Thank you, {client.name || "Customer"}!
+              Thank you, {client?.name || "Customer"}!
             </CardDescription>
           </CardHeader>
 
@@ -161,7 +161,7 @@ export default function PaymentSuccessPage() {
                 {formatCurrency(paymentDetails.amount)}
               </span>
               <p className="text-[10px] text-slate-500 uppercase tracking-widest mt-1">
-                Paid in Full to {business.name || "Business"}
+                {invoice.status === "paid" ? "Paid in full" : "Payment captured"} · {business.name || "Business"}
               </p>
             </div>
 
@@ -181,26 +181,16 @@ export default function PaymentSuccessPage() {
               <div className="flex justify-between">
                 <span className="text-slate-500">Cleared Date</span>
                 <span className="text-white font-semibold">
-                  {formatDate(invoice.paid_at || new Date().toISOString())}
+                  {invoice.paid_at ? formatDate(invoice.paid_at) : "Awaiting reconciliation"}
                 </span>
               </div>
             </div>
 
             <div className="p-3 text-[10px] text-slate-400 bg-slate-800/20 border border-slate-850 rounded-lg text-center">
-              A receipt has been issued to your email and WhatsApp contact.
+              Contact the business if you need a receipt.
             </div>
 
-            {invoice.pdf_url && (
-              <a
-                href={invoice.pdf_url}
-                target="_blank"
-                rel="noreferrer"
-                className="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-2.5 rounded-lg transition-all flex items-center justify-center gap-2 cursor-pointer text-sm no-underline shadow-lg shadow-emerald-500/10"
-              >
-                <Download className="w-4 h-4" />
-                Download Receipt PDF
-              </a>
-            )}
+
           </CardContent>
           
           <CardFooter className="justify-center border-t border-slate-850/60 pt-4 pb-4">

@@ -6,8 +6,8 @@
 
 @theme {
   /* Design System Colors */
-  --color-cream-50: #FAF8F5;
-  --color-cream-100: #F5F1EE;   /* Main app background */
+  --color-cream-50: #F8F5F2;
+  --color-cream-100: #F4F0EB;   /* Main app background */
   --color-cream-200: #EDE7E1;
   --color-cream-300: #E5DDD5;
 
@@ -16,9 +16,9 @@
   --color-surface-border: #EEE9E4;
 
   --color-ink-black: #0A0A0A;      /* Bold numbers/headings */
-  --color-ink-primary: #1A1A1A;    /* Main text */
-  --color-ink-secondary: #6B6B6B;  /* Sub text */
-  --color-ink-muted: #9B9B9B;      /* Muted labels */
+  --color-ink-primary: #111111;    /* Main text */
+  --color-ink-secondary: #666666;  /* Sub text */
+  --color-ink-muted: #706864;      /* Muted labels */
   --color-ink-light: #C4C4C4;      /* Light labels */
 
   --color-brand-50: #FDF2F7;
@@ -26,8 +26,9 @@
   --color-brand-200: #F8BBD9;
   --color-brand-300: #F48FB1;
   --color-brand-400: #F06292;
-  --color-brand-500: #EC407A;        /* Primary brand color */
-  --color-brand-600: #E91E63;        /* Main brand (pink) */
+  --color-brand-violet: #8B3DFF;
+  --color-brand-500: #EC1E63;        /* Primary brand color */
+  --color-brand-600: #BA1450;        /* Main brand (pink) */
   --color-brand-700: #D81B60;
   --color-brand-800: #C2185B;
   --color-brand-900: #AD1457;
@@ -116,7 +117,7 @@
 }
 
 :root {
-  --background: #F5F1EE;      /* cream-100 */
+  --background: #F4F0EB;      /* cream-100 */
   --foreground: #1A1A1A;      /* ink-primary */
   --card: #FFFFFF;            /* surface-white */
   --card-foreground: #1A1A1A;
@@ -124,11 +125,11 @@
   --popover-foreground: #1A1A1A;
   --primary: #E91E63;         /* brand-600 */
   --primary-foreground: #FFFFFF;
-  --secondary: #FAF8F5;       /* cream-50 */
+  --secondary: #F8F5F2;       /* cream-50 */
   --secondary-foreground: #1A1A1A;
   --muted: #EDE7E1;           /* cream-200 */
   --muted-foreground: #6B6B6B;/* ink-secondary */
-  --accent: #FAF8F5;
+  --accent: #F8F5F2;
   --accent-foreground: #1A1A1A;
   --destructive: #F44336;     /* danger-DEFAULT */
   --destructive-foreground: #FFFFFF;
@@ -256,5 +257,27 @@
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
+  }
+}
+:root { --brand-gradient: linear-gradient(135deg, #EC1E63, #8B3DFF); }
+:where(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 3px solid #8b3dff;
+  outline-offset: 3px;
+}
+[data-slot="table-container"] { overscroll-behavior-inline: contain; }
+[data-slot="table"] { font-variant-numeric: tabular-nums; }
+[data-slot="table-head"] { background: #f8f5f2; color: #574f4b; }
+[data-slot="table-row"]:focus-within { background: #fdf2f7; }
+[data-slot="dialog-content"] { max-height: 92dvh; overflow-y: auto; }
+@media (max-width: 640px) {
+  input:not([type="checkbox"], [type="radio"]), select, textarea { font-size: 16px; }
+  [data-slot="button"] { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

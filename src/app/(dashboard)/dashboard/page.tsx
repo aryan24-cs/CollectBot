@@ -2,7 +2,6 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { 
   FileText, 
   Users, 
@@ -23,172 +22,42 @@ import {
   Target,
   Mail
 } from "lucide-react"
-import { 
-  BarChart, 
-  Bar, 
-  XAxis, 
-  YAxis, 
-  Tooltip, 
-  ResponsiveContainer,
-  CartesianGrid,
-  Legend,
-  AreaChart,
-  Area
-} from "recharts"
-import { toast } from "sonner"
+import dynamic from "next/dynamic"
+import type { Overview } from "@/components/shared/OverviewData"
+import { useWorkspaceQuery, ReadFailure, Snapshot } from "@/components/layout/WorkspaceData"
+const OverviewChart = dynamic(() => import("@/components/shared/OverviewChart"), {ssr:false})
 
-import getSupabaseBrowserClient from "@/lib/supabase/client"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { formatCurrency, cn, getDaysOverdue } from "@/lib/utils"
 import StatCard from "@/components/shared/StatCard"
 
 export default function DashboardPage() {
-  const router = useRouter()
-  const supabase = getSupabaseBrowserClient()
-  const [mounted, setMounted] = React.useState(false)
-  const [isLoading, setIsLoading] = React.useState(true)
   const [activeTab, setActiveTab] = React.useState<"overview" | "finance" | "sales" | "marketing" | "analytics">("overview")
-
-  // Real data aggregates
-  const [stats, setStats] = React.useState({
-    totalInvoiced: 0,
-    totalCollected: 0,
-    outstanding: 0,
-    overdueCount: 0,
-    invoicesCount: 0,
-    clientsCount: 0,
-  })
-
-  // Sales CRM state
-  const [salesStats, setSalesStats] = React.useState({
-    totalLeads: 0,
-    qualifiedLeads: 0,
-    wonDeals: 0,
-    lostDeals: 0,
-    conversionRate: "0",
-    pipelineValue: 0
-  })
-
-  // Marketing state
-  const [marketingStats, setMarketingStats] = React.useState({
-    totalCampaigns: 0,
-    runningCampaigns: 0,
-    totalCoupons: 0,
-    averageRoi: "0"
-  })
-
-  // Teammates state
-  const [employees, setEmployees] = React.useState<any[]>([])
-
-  const [topClients, setTopClients] = React.useState<any[]>([])
-  const [invoiceBreakdown, setInvoiceBreakdown] = React.useState<any[]>([])
-  const [chartData, setChartData] = React.useState<any[]>([])
-  const [recentLogs, setRecentLogs] = React.useState<any[]>([])
-  const [recentLeads, setRecentLeads] = React.useState<any[]>([])
-  const [recentCampaigns, setRecentCampaigns] = React.useState<any[]>([])
-  const [businessName, setBusinessName] = React.useState("")
-
-  React.useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  const loadDashboardData = React.useCallback(async () => {
-    setIsLoading(true)
-    try {
-      const res = await fetch("/api/dashboard/overview")
-      const contentType = res.headers.get("content-type") || ""
-      if (!res.ok || !contentType.includes("application/json")) {
-        if (res.status === 401) {
-          router.push("/login")
-          return
-        }
-        throw new Error("Failed to load dashboard")
-      }
-      const data = await res.json()
-
-      setBusinessName(data.business?.name || "Workspace")
-      setStats(
-        data.stats || {
-          totalInvoiced: 0,
-          totalCollected: 0,
-          outstanding: 0,
-          overdueCount: 0,
-          invoicesCount: 0,
-          clientsCount: 0,
-        }
-      )
-      setSalesStats(
-        data.salesStats || {
-          totalLeads: 0,
-          qualifiedLeads: 0,
-          wonDeals: 0,
-          lostDeals: 0,
-          conversionRate: "0",
-          pipelineValue: 0,
-        }
-      )
-      setMarketingStats(
-        data.marketingStats || {
-          totalCampaigns: 0,
-          runningCampaigns: 0,
-          totalCoupons: 0,
-          averageRoi: "0",
-        }
-      )
-      setEmployees(data.employees || [])
-      setRecentLogs(data.recentLogs || [])
-      setRecentLeads(data.recentLeads || [])
-      setRecentCampaigns(data.recentCampaigns || [])
-      setChartData(data.chartData || [])
-      setInvoiceBreakdown(data.invoiceBreakdown || [])
-
-      const totalInvoiced = data.stats?.totalInvoiced || 0
-      const clientStats = (data.topClients || []).map((c: any) => ({
-        id: c.id,
-        name: c.name,
-        company: c.company_name || "Freelancer",
-        amount: Number(c.total_invoiced) || 0,
-        percentage:
-          totalInvoiced > 0
-            ? Number(((Number(c.total_invoiced) / totalInvoiced) * 100).toFixed(1))
-            : 0,
-      }))
-      setTopClients(clientStats)
-    } catch (err: any) {
-      console.error("Dashboard overview load error:", err)
-      toast.error(err.message || "Failed to load dashboard statistics.")
-    } finally {
-      setIsLoading(false)
-    }
-  }, [router])
-
-  React.useEffect(() => {
-    if (mounted) {
-      loadDashboardData()
-    }
-  }, [mounted, loadDashboardData])
-
-  if (!mounted) return null
+  const overview = useWorkspaceQuery<Overview>("/api/dashboard/overview")
+  if (overview.isLoadingError) return <ReadFailure retry={overview.refetch} />
+  if (!overview.data) return <div className="h-48 rounded-card bg-white" role="status" aria-label="Loading overview" />
+  const { stats, chartData, recentLogs, recentInvoices: invoiceBreakdown, business: {name: businessName}, employees, recentCampaigns, recentLeads, salesStats, marketingStats } = overview.data
 
   // Compute dynamic business health score (scale of 0-100)
-  const collectionRatio = stats.totalInvoiced > 0 ? (stats.totalCollected / stats.totalInvoiced) : 0.80
-  const dealRatio = salesStats.totalLeads > 0 ? (salesStats.wonDeals / salesStats.totalLeads) : 0.30
+  const collectionRatio = stats.totalInvoiced > 0 ? (stats.totalCollected / stats.totalInvoiced) : 0
+  const dealRatio = salesStats.totalLeads > 0 ? (salesStats.wonDeals / salesStats.totalLeads) : 0
   const healthScore = Math.min(100, Math.round((collectionRatio * 75) + (dealRatio * 25)))
 
   return (
-    <div className="space-y-6 select-none max-w-6xl mx-auto pb-12">
+    <div className="space-y-6 max-w-6xl mx-auto pb-12">
       {/* Header section */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-surface-border/50 pb-5">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-ink-black leading-tight">Command Center</h1>
-          <p className="text-ink-secondary text-sm mt-1">Multi-workspace directory for: <strong className="text-ink-black">{businessName}</strong></p>
+          <h1 className="text-3xl font-extrabold tracking-tight text-ink-black leading-tight">Business overview</h1>
+          <p className="text-ink-secondary text-sm mt-1">Workspace · <strong className="text-ink-black">{businessName}</strong></p>
+          <Snapshot at={overview.dataUpdatedAt} updating={overview.isRefetching} />
         </div>
         <div className="flex gap-2">
-          <Link href="/settings/employees" className="px-4 py-2.5 rounded-button text-xs font-bold text-ink-secondary bg-white hover:bg-cream-50 border border-[#EEE9E4] transition-all cursor-pointer flex items-center gap-1.5 shadow-soft">
+          <Link prefetch={false} href="/settings/employees" className="px-4 py-2.5 rounded-button text-xs font-bold text-ink-secondary bg-white hover:bg-cream-50 border border-[#EEE9E4] transition-all cursor-pointer flex items-center gap-1.5 shadow-soft">
             <Users className="w-4 h-4" />
             Manage Team
           </Link>
-          <Link href="/invoices/new" className="btn-primary px-5 py-2.5 rounded-button text-xs font-bold gap-2 shadow-soft flex items-center shrink-0 cursor-pointer">
+          <Link prefetch={false} href="/invoices/new" className="btn-primary px-5 py-2.5 rounded-button text-xs font-bold gap-2 shadow-soft flex items-center shrink-0 cursor-pointer">
             <Plus className="w-4 h-4" />
             Create Invoice
           </Link>
@@ -197,13 +66,14 @@ export default function DashboardPage() {
 
       {/* Tabs */}
       <div className="flex border-b border-[#EEE9E4] gap-6 overflow-x-auto pb-1">
-        {["overview", "finance", "sales", "marketing", "analytics"].map(t => (
+        {(["overview", "finance", "sales", "marketing", "analytics"] as const).map(t => (
           <button
             key={t}
-            onClick={() => setActiveTab(t as any)}
+            aria-pressed={activeTab === t}
+            onClick={() => setActiveTab(t)}
             className={cn(
               "pb-3 text-xs font-bold uppercase tracking-wider bg-transparent border-none cursor-pointer relative shrink-0",
-              activeTab === t ? "text-brand-500 border-b-2 border-brand-500" : "text-ink-secondary"
+              activeTab === t ? "text-brand-800 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-brand-500" : "text-ink-secondary"
             )}
           >
             {t}
@@ -211,20 +81,15 @@ export default function DashboardPage() {
         ))}
       </div>
 
-      {isLoading ? (
-        <div className="py-20 flex flex-col items-center justify-center gap-2 bg-white rounded-card border border-[#EEE9E4]">
-          <Loader2 className="w-8 h-8 animate-spin text-[#E91E63]" />
-          <p className="text-xs text-ink-secondary font-bold uppercase tracking-wider">Syncing command center logs…</p>
-        </div>
-      ) : (
+      {(
         <>
           {/* Tab Renderers */}
           {activeTab === "overview" && (
             <div className="space-y-6">
               {/* Primary KPI widgets */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <StatCard title="Monthly Revenue" value={formatCurrency(stats.totalCollected)} icon={<TrendingUp className="w-4 h-4 text-emerald-600" />} />
-                <StatCard title="Pending Invoices" value={formatCurrency(stats.outstanding)} icon={<AlertTriangle className="w-4 h-4 text-amber-600" />} />
+                <StatCard title="Total collected" value={formatCurrency(stats.totalCollected)} icon={<TrendingUp className="w-4 h-4 text-emerald-600" />} />
+                <StatCard title="Outstanding balance" value={formatCurrency(stats.outstanding)} icon={<AlertTriangle className="w-4 h-4 text-amber-600" />} />
                 <StatCard title="Qualified CRM Leads" value={salesStats.qualifiedLeads.toString()} icon={<Briefcase className="w-4 h-4 text-blue-600" />} />
                 <StatCard title="Active Campaigns" value={marketingStats.runningCampaigns.toString()} icon={<Send className="w-4 h-4 text-purple-600" />} />
               </div>
@@ -333,17 +198,7 @@ export default function DashboardPage() {
                     <CardTitle className="text-xs font-bold uppercase tracking-wider text-ink-black">Billed vs Collected Analysis</CardTitle>
                   </CardHeader>
                   <CardContent className="h-80">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={chartData}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#F1EDE9" />
-                        <XAxis dataKey="name" stroke="#8C837B" fontSize={10} />
-                        <YAxis stroke="#8C837B" fontSize={10} />
-                        <Tooltip cursor={{ fill: "#FAF8F5" }} />
-                        <Legend wrapperStyle={{ fontSize: 10 }} />
-                        <Bar dataKey="billed" name="Total Billed (₹)" fill="#E91E63" radius={[4, 4, 0, 0]} />
-                        <Bar dataKey="collected" name="Collected (₹)" fill="#10B981" radius={[4, 4, 0, 0]} />
-                      </BarChart>
-                    </ResponsiveContainer>
+                    <OverviewChart chartData={chartData} />
                   </CardContent>
                 </Card>
 
@@ -473,7 +328,7 @@ export default function DashboardPage() {
                       <span className="text-[10px] uppercase font-bold text-ink-secondary">Average Campaign ROI</span>
                       <TrendingUp className="w-4 h-4 text-purple-600" />
                     </div>
-                    <p className="text-2xl font-black text-ink-black mt-2">{marketingStats.averageRoi}x</p>
+                    <p className="text-2xl font-black text-ink-black mt-2">{marketingStats.averageRoi ?? "Unavailable"}</p>
                   </CardContent>
                 </Card>
               </div>
@@ -518,7 +373,7 @@ export default function DashboardPage() {
                   <CardContent className="flex-1 flex flex-col items-center justify-center py-6">
                     <div className="relative w-32 h-32 flex items-center justify-center rounded-full border-4 border-cream-200">
                       <div className="text-center">
-                        <span className="text-3xl font-black text-brand-600">{healthScore}</span>
+                        <span className="text-3xl font-black text-brand-600">{stats.totalInvoiced || salesStats.totalLeads ? healthScore : "—"}</span>
                         <span className="text-xs text-ink-secondary block font-bold mt-0.5">/ 100</span>
                       </div>
                     </div>
@@ -527,7 +382,7 @@ export default function DashboardPage() {
                         "px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-wider",
                         healthScore >= 80 ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"
                       )}>
-                        {healthScore >= 80 ? "Excellent Health" : "Fair Health"}
+                        {!stats.totalInvoiced && !salesStats.totalLeads ? "No data yet" : healthScore >= 80 ? "Excellent Health" : "Fair Health"}
                       </span>
                     </div>
                   </CardContent>
@@ -539,21 +394,7 @@ export default function DashboardPage() {
                     <CardTitle className="text-xs font-bold uppercase tracking-wider text-ink-black">Monthly Billed Growth Trend</CardTitle>
                   </CardHeader>
                   <CardContent className="h-64">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={chartData}>
-                        <defs>
-                          <linearGradient id="colorBilled" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#E91E63" stopOpacity={0.2}/>
-                            <stop offset="95%" stopColor="#E91E63" stopOpacity={0}/>
-                          </linearGradient>
-                        </defs>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#F1EDE9" />
-                        <XAxis dataKey="name" stroke="#8C837B" fontSize={10} />
-                        <YAxis stroke="#8C837B" fontSize={10} />
-                        <Tooltip />
-                        <Area type="monotone" dataKey="billed" name="Billed Growth" stroke="#E91E63" fillOpacity={1} fill="url(#colorBilled)" />
-                      </AreaChart>
-                    </ResponsiveContainer>
+                    <OverviewChart chartData={chartData} area />
                   </CardContent>
                 </Card>
               </div>
